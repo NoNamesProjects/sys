@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { VAT_CATEGORY_KEYS, type VatCategory } from './vat.js';
+import { VAT_CATEGORY_KEYS, vatRateFor, type VatCategory } from './vat.js';
+import { computeInvoiceTotals, type InvoiceTotals } from './money.js';
 import { ValidationError } from './errors.js';
 
 /**
@@ -148,4 +149,16 @@ export function orderHash(order: Order): string {
     cod: order.shipping.paymentMode === 'cod' ? (order.shipping.codAmount ?? '0') : '0',
   };
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+}
+
+/** Decimal-exact net/VAT/gross totals for an order, resolving each line's VAT rate from its category. */
+export function computeOrderTotals(order: Order): InvoiceTotals {
+  return computeInvoiceTotals(
+    order.lines.map((l) => ({
+      unitNetValue: l.unitNetValue,
+      quantity: l.quantity,
+      ...(l.discount ? { discount: l.discount } : {}),
+      vatRate: vatRateFor(l.vatCategory),
+    })),
+  );
 }

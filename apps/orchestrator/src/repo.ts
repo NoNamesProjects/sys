@@ -1,0 +1,75 @@
+import { createRequire } from 'node:module';
+import type { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { parseOrder, type Order, type RigoEnv } from '@rigo/core';
+
+const { DatabaseSync: DatabaseSyncImpl } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+
+/**
+ * Stores the full Order payload (needed to retry/resend) and batch membership, in a SEPARATE
+ * env-namespaced DB. The payload carries customer PII (lawful basis: order fulfilment) — it is
+ * git-ignored and retention-purged (ADR-010).
+ */
+export class OrderRepo {
+  private readonly db: DatabaseSync;
+  constructor(dataDir: string, env: RigoEnv) {
+    const path = join(dataDir, `rigo-${env}-repo.sqlite`);
+    mkdirSync(dirname(path), { recursive: true });
+    this.db = new DatabaseSyncImpl(path);
+    this.db.exec('PRAGMA journal_mode = WAL;');
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS order_payloads (
+        order_number TEXT PRIMARY KEY,
+        batch_id     TEXT,
+        payload_json TEXT NOT NULL,
+        created_at   TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS batches (
+        id          TEXT PRIMARY KEY,
+        total       INTEGER NOT NULL,
+        created_at  TEXT NOT NULL
+      );
+    `);
+  }
+
+  savePayload(order: Order, batchId: string | null, now: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO order_payloads (order_number, batch_id, payload_json, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(order_number) DO UPDATE SET batch_id = excluded.batch_id`,
+      )
+      .run(order.orderNumber, batchId, JSON.stringify(order), now);
+  }
+
+  getPayload(orderNumber: string): Order | null {
+    const row = this.db.prepare('SELECT payload_json FROM order_payloads WHERE order_number = ?').get(orderNumber) as
+      | { payload_json: string }
+      | undefined;
+    if (!row) return null;
+    return parseOrder(JSON.parse(row.payload_json));
+  }
+
+  createBatch(id: string, total: number, now: string): void {
+    this.db.prepare('INSERT INTO batches (id, total, created_at) VALUES (?, ?, ?)').run(id, total, now);
+  }
+
+  getBatchOrderNumbers(batchId: string): string[] {
+    const rows = this.db.prepare('SELECT order_number FROM order_payloads WHERE batch_id = ? ORDER BY order_number').all(batchId) as Array<{
+      order_number: string;
+    }>;
+    return rows.map((r) => r.order_number);
+  }
+
+  getBatch(id: string): { id: string; total: number; createdAt: string } | null {
+    const row = this.db.prepare('SELECT id, total, created_at FROM batches WHERE id = ?').get(id) as
+      | { id: string; total: number; created_at: string }
+      | undefined;
+    return row ? { id: row.id, total: row.total, createdAt: row.created_at } : null;
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}

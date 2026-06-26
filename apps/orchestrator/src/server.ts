@@ -1,0 +1,192 @@
+import { timingSafeEqual } from 'node:crypto';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import { isRigoError, safeParseOrder, parseOrdersCsv, describeEnv, type Order, type OrderStatus } from '@rigo/core';
+import { processOrder, type ProcessDeps } from './process-order.js';
+import { toProjection } from './projection.js';
+import { OrderRepo } from './repo.js';
+import { verifyShopifyHmac, mapShopifyOrder } from './shopify.js';
+import type { OrchestratorContext } from './context.js';
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
+interface RawBodyRequest extends FastifyRequest {
+  rawBody?: string;
+}
+
+export interface BuildServerOptions {
+  /** Inject a clock for deterministic created_at in tests. */
+  now?: () => Date;
+}
+
+export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions = {}): FastifyInstance {
+  const app = Fastify({ logger: false });
+  const repo = new OrderRepo(ctx.core.dataDir, ctx.core.env);
+  const deps: ProcessDeps = ctx.deps;
+  const now = opts.now ?? (() => new Date());
+
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    (req as RawBodyRequest).rawBody = body as string;
+    try {
+      done(null, (body as string).length ? JSON.parse(body as string) : {});
+    } catch (err) {
+      done(err as Error);
+    }
+  });
+
+  // ── auth: X-Rigo-Secret on everything except health + webhook (HMAC-verified) ──
+  app.addHook('onRequest', async (req, reply) => {
+    const url = req.url.split('?')[0]!;
+    if (url === '/healthz' || url.startsWith('/webhook/')) return;
+    if (!ctx.sharedSecret) return; // dev mode: no secret configured
+    const provided = (req.headers['x-rigo-secret'] as string) ?? '';
+    if (!constantTimeEqual(provided, ctx.sharedSecret)) {
+      await reply.code(401).send({ ok: false, error: { code: 'RIGO_UNAUTHORIZED', message: 'missing or invalid X-Rigo-Secret', retryable: false } });
+    }
+  });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (isRigoError(err)) {
+      void reply.code(err.httpStatus).send(err.toEnvelope());
+      return;
+    }
+    ctx.logger.error({ err: { message: (err as Error)?.message } }, 'unhandled error');
+    void reply.code(500).send({ ok: false, error: { code: 'RIGO_INTERNAL', message: 'internal error', retryable: false } });
+  });
+
+  // ── health ──
+  app.get('/healthz', async () => ({ ok: true, env: ctx.core.env }));
+  app.get('/health/env', async () => ({
+    ok: true,
+    env: ctx.core.env,
+    description: describeEnv(ctx.core),
+    mode: ctx.mode,
+    credentials: { boxnow: ctx.mode.boxnow === 'live', oxygen: ctx.mode.oxygen === 'live', email: ctx.mode.email === 'live' },
+  }));
+
+  // ── process a single order (n8n per-row, and the building block for batches) ──
+  async function processAndStore(order: Order, batchId: string | null) {
+    repo.savePayload(order, batchId, now().toISOString());
+    const res = await processOrder(order, deps);
+    return toProjection(res.record!);
+  }
+
+  app.post('/process-order', async (req, reply) => {
+    const parsed = safeParseOrder(req.body);
+    if (!parsed.ok) return reply.code(422).send(parsed.error.toEnvelope());
+    return processAndStore(parsed.order, null);
+  });
+
+  // ── reprocess / retry / resend by stored order ──
+  async function resumeByOrderNumber(orderNumber: string, reply: import('fastify').FastifyReply) {
+    const order = repo.getPayload(orderNumber);
+    if (!order) return reply.code(404).send({ ok: false, orderNumber, error: { code: 'RIGO_NOT_FOUND', message: 'order not found', retryable: false } });
+    const res = await processOrder(order, deps);
+    return toProjection(res.record!);
+  }
+  app.post('/orders/:n/process', async (req, reply) => resumeByOrderNumber((req.params as { n: string }).n, reply));
+  app.post('/orders/:n/retry', async (req, reply) => resumeByOrderNumber((req.params as { n: string }).n, reply));
+  app.post('/orders/:n/resend-email', async (req, reply) => resumeByOrderNumber((req.params as { n: string }).n, reply));
+
+  // ── query projections (PII-masked) ──
+  app.get('/orders', async (req) => {
+    const q = req.query as { status?: string; limit?: string; offset?: string };
+    const records = ctx.store.listOrders({
+      ...(q.status ? { status: q.status as OrderStatus } : {}),
+      ...(q.limit ? { limit: Number(q.limit) } : {}),
+      ...(q.offset ? { offset: Number(q.offset) } : {}),
+    });
+    return { orders: records.map(toProjection) };
+  });
+
+  app.get('/orders/:n', async (req, reply) => {
+    const rec = ctx.store.getOrder((req.params as { n: string }).n);
+    if (!rec) return reply.code(404).send({ ok: false, error: { code: 'RIGO_NOT_FOUND', message: 'order not found', retryable: false } });
+    return toProjection(rec);
+  });
+
+  for (const kind of ['label', 'receipt'] as const) {
+    app.get(`/orders/:n/${kind}.pdf`, async (req, reply) => {
+      const n = (req.params as { n: string }).n;
+      const bytes = await ctx.pdfStore.load(n, kind);
+      if (!bytes) return reply.code(404).send({ ok: false, error: { code: 'RIGO_NOT_FOUND', message: 'pdf not found', retryable: false } });
+      return reply.header('content-type', 'application/pdf').header('cache-control', 'private, no-store').send(Buffer.from(bytes));
+    });
+  }
+
+  // ── batches ──
+  function parseBatchBody(body: unknown): { orders: Order[]; errors: unknown[] } {
+    const b = (body ?? {}) as { csv?: string; orders?: unknown[] };
+    if (typeof b.csv === 'string') {
+      const { orders, errors } = parseOrdersCsv(b.csv);
+      return { orders, errors };
+    }
+    const orders: Order[] = [];
+    const errors: unknown[] = [];
+    for (const o of b.orders ?? []) {
+      const parsed = safeParseOrder(o);
+      if (parsed.ok) orders.push(parsed.order);
+      else errors.push({ issues: parsed.error.issues });
+    }
+    return { orders, errors };
+  }
+
+  app.post('/batches/dry-run', async (req) => {
+    const { orders, errors } = parseBatchBody(req.body);
+    const previews = [];
+    for (const order of orders) {
+      const res = await processOrder(order, deps, { dryRun: true });
+      previews.push({ orderNumber: order.orderNumber, status: res.status, preview: res.preview });
+    }
+    return { dryRun: true, valid: orders.length, invalid: errors.length, errors, previews };
+  });
+
+  app.post('/batches', async (req) => {
+    const body = (req.body ?? {}) as { batchId?: string };
+    const { orders, errors } = parseBatchBody(req.body);
+    const batchId = body.batchId ?? `batch-${now().toISOString().slice(0, 19).replace(/[:T]/g, '')}`;
+    repo.createBatch(batchId, orders.length, now().toISOString());
+    const results = [];
+    for (const order of orders) results.push(await processAndStore(order, batchId));
+    return { batchId, processed: results.length, invalid: errors.length, errors, orders: results };
+  });
+
+  app.get('/batches/:id', async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    const batch = repo.getBatch(id);
+    if (!batch) return reply.code(404).send({ ok: false, error: { code: 'RIGO_NOT_FOUND', message: 'batch not found', retryable: false } });
+    const orderNumbers = repo.getBatchOrderNumbers(id);
+    const orders = orderNumbers.map((n) => ctx.store.getOrder(n)).filter((r) => r != null).map((r) => toProjection(r!));
+    return { batch, orders };
+  });
+
+  // ── Shopify webhook (orders/paid): HMAC verify, fast-200, async worker ──
+  app.post('/webhook/shopify', async (req, reply) => {
+    if (!ctx.shopifyWebhookSecret) return reply.code(503).send({ ok: false, error: { code: 'RIGO_WEBHOOK_DISABLED', message: 'webhook secret not configured', retryable: false } });
+    const raw = (req as RawBodyRequest).rawBody ?? '';
+    const hmac = req.headers['x-shopify-hmac-sha256'] as string | undefined;
+    if (!verifyShopifyHmac(raw, hmac, ctx.shopifyWebhookSecret)) {
+      return reply.code(401).send({ ok: false, error: { code: 'RIGO_WEBHOOK_HMAC', message: 'invalid HMAC', retryable: false } });
+    }
+    let order: Order;
+    try {
+      order = mapShopifyOrder(req.body);
+    } catch (err) {
+      // Acknowledge so Shopify doesn't retry a permanently-unmappable order; log for review.
+      ctx.logger.warn({ err: isRigoError(err) ? err.code : 'map-error' }, 'shopify order could not be mapped');
+      return reply.code(200).send({ ok: true, mapped: false });
+    }
+    // fast-200 + async worker so we never exceed Shopify's webhook timeout
+    void reply.code(200).send({ ok: true, accepted: order.orderNumber });
+    setImmediate(() => {
+      processAndStore(order, null).catch((err) => ctx.logger.error({ err: isRigoError(err) ? err.code : 'process-error', orderNumber: order.orderNumber }, 'async webhook processing failed'));
+    });
+    return reply;
+  });
+
+  app.addHook('onClose', async () => repo.close());
+  return app;
+}
