@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# @rigo/orchestrator — Fastify service. Build context = repo root.
+# node:24 runs node:sqlite flagless (verified); pinned by digest. RUNBOOK: re-run `pnpm -r test`
+# and re-confirm node:sqlite before bumping this image (ADR-012).
+FROM node:24-bookworm-slim@sha256:b31e7a42fdf8b8aa5f5ed477c72d694301273f1069c5a2f71d53c6482e99a2fc AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+
+FROM base AS builder
+WORKDIR /repo
+COPY . .
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @rigo/core build \
+ && pnpm --filter @rigo/boxnow build \
+ && pnpm --filter @rigo/oxygen build \
+ && pnpm --filter @rigo/orchestrator build
+# Self-contained prod bundle (workspace deps + prod node_modules, no symlink-to-store leakage).
+RUN pnpm --filter @rigo/orchestrator --prod --legacy deploy /prod
+
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV RIGO_DATA_DIR=/data
+ENV ORCHESTRATOR_PORT=8080
+COPY --from=builder /prod ./
+RUN mkdir -p /data && chown -R node:node /app /data
+USER node
+EXPOSE 8080
+# No --experimental-sqlite needed on node 24 (verified). Defaults to SANDBOX + mock adapters.
+CMD ["node", "dist/main.js"]

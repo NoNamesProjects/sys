@@ -1,0 +1,17 @@
+# Build fresh inside the image — never ship host artifacts or secrets.
+**/node_modules
+**/dist
+**/.next
+**/out
+.git
+.github
+data
+*.sqlite
+*.sqlite-*
+pdf-store
+*.log
+coverage
+.env
+.env.*
+!.env.example
+docs/design-reference

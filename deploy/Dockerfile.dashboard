@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# @rigo/dashboard — Next.js standalone. Build context = repo root.
+FROM node:24-bookworm-slim@sha256:b31e7a42fdf8b8aa5f5ed477c72d694301273f1069c5a2f71d53c6482e99a2fc AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+
+FROM base AS builder
+WORKDIR /repo
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY . .
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @rigo/core build
+RUN pnpm --filter @rigo/dashboard build
+
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+# standalone is rooted at the repo (outputFileTracingRoot): it contains apps/ + node_modules + packages/.
+COPY --from=builder /repo/apps/dashboard/.next/standalone ./
+COPY --from=builder /repo/apps/dashboard/.next/static ./apps/dashboard/.next/static
+COPY --from=builder /repo/apps/dashboard/public ./apps/dashboard/public
+RUN chown -R node:node /app
+USER node
+EXPOSE 3000
+CMD ["node", "apps/dashboard/server.js"]
