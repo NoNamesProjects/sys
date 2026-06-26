@@ -1,0 +1,92 @@
+# Rigo_sys — single-VPS EU deployment (ADR-012).
+# Topology: Caddy is the ONLY public edge (80/443). The orchestrator has NO published ports —
+# it is reachable only on the private `rigo` network. Caddy exposes just the dashboard and the
+# Shopify HMAC webhook. Defaults to SANDBOX + mock adapters; production is opted into ONLY via
+# /opt/rigo/.env (RIGO_ENV=production + RIGO_CONFIRM_PRODUCTION=yes), never here.
+#
+# Secrets/config come from one root-owned env file (default /opt/rigo/.env; override with
+# RIGO_ENV_FILE for local testing). RIGO_DOMAIN + ACME_EMAIL drive Caddy's auto-HTTPS.
+name: rigo
+
+x-envfile: &envfile ${RIGO_ENV_FILE:-/opt/rigo/.env}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    env_file: *envfile
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [rigo]
+    depends_on: [dashboard, orchestrator]
+
+  orchestrator:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.orchestrator
+    image: rigo-orchestrator:latest
+    restart: unless-stopped
+    env_file: *envfile
+    environment:
+      RIGO_DATA_DIR: /data
+      ORCHESTRATOR_PORT: '8080'
+    volumes:
+      - rigo-data:/data
+    networks: [rigo]
+    # NO ports — internal only. Reached via Caddy (webhook) + dashboard (private net).
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.dashboard
+    image: rigo-dashboard:latest
+    restart: unless-stopped
+    env_file: *envfile
+    environment:
+      ORCHESTRATOR_URL: http://orchestrator:8080
+    networks: [rigo]
+    depends_on: [orchestrator]
+    # NO public ports — Caddy fronts it at dashboard.<RIGO_DOMAIN>.
+
+  # Continuous WAL-safe replication of both SQLite DBs to the EU bucket (never a raw cp). ADR-010/012.
+  litestream:
+    image: litestream/litestream:0.3
+    restart: unless-stopped
+    env_file: *envfile
+    volumes:
+      - rigo-data:/data:ro
+      - ./litestream.yml:/etc/litestream.yml:ro
+    command: ['replicate', '-config', '/etc/litestream.yml']
+    networks: [rigo]
+    depends_on: [orchestrator]
+
+  # --- optional: monitoring (docker compose --profile monitoring up) ---
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    profiles: [monitoring]
+    volumes:
+      - uptime-kuma:/app/data
+    networks: [rigo]
+    # Exposed (optionally) via Caddy at status.<RIGO_DOMAIN>; otherwise internal-only.
+
+networks:
+  rigo:
+    driver: bridge
+
+volumes:
+  rigo-data:
+  caddy-data:
+  caddy-config:
+  uptime-kuma:

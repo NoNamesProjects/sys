@@ -1,0 +1,28 @@
+# Rigo_sys edge (ADR-012). Caddy is the only public surface. It exposes ONLY:
+#   - the dashboard, and
+#   - the single Shopify HMAC webhook path on the orchestrator.
+# Every other orchestrator route (the X-Rigo-Secret API) stays on the private network.
+{
+	email {$ACME_EMAIL}
+}
+
+# Operator dashboard (single-operator session auth lives in the app).
+dashboard.{$RIGO_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy dashboard:3000
+}
+
+# Public webhook host — ONLY /webhook/shopify reaches the orchestrator; everything else is 404.
+hooks.{$RIGO_DOMAIN} {
+	handle /webhook/shopify {
+		reverse_proxy orchestrator:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}
+
+# Optional status page (only routed when the `monitoring` profile is up).
+# status.{$RIGO_DOMAIN} {
+# 	reverse_proxy uptime-kuma:3001
+# }

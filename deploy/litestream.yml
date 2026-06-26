@@ -1,0 +1,41 @@
+# Litestream — continuous, WAL-safe replication of the SQLite DBs to an EU object store.
+# NEVER raw-cp a live .sqlite (misses -wal/-shm); Litestream streams the WAL safely. ADR-010/012.
+# Env vars come from /opt/rigo/.env. Litestream only replicates DBs that exist, so listing both
+# sandbox and production paths is safe.
+dbs:
+  - path: /data/rigo-sandbox.sqlite
+    replicas:
+      - type: s3
+        endpoint: ${S3_ENDPOINT}
+        region: ${S3_REGION}
+        bucket: ${S3_BUCKET}
+        path: rigo/rigo-sandbox.sqlite
+        access-key-id: ${S3_ACCESS_KEY_ID}
+        secret-access-key: ${S3_SECRET_ACCESS_KEY}
+  - path: /data/rigo-sandbox-repo.sqlite
+    replicas:
+      - type: s3
+        endpoint: ${S3_ENDPOINT}
+        region: ${S3_REGION}
+        bucket: ${S3_BUCKET}
+        path: rigo/rigo-sandbox-repo.sqlite
+        access-key-id: ${S3_ACCESS_KEY_ID}
+        secret-access-key: ${S3_SECRET_ACCESS_KEY}
+  - path: /data/rigo-production.sqlite
+    replicas:
+      - type: s3
+        endpoint: ${S3_ENDPOINT}
+        region: ${S3_REGION}
+        bucket: ${S3_BUCKET}
+        path: rigo/rigo-production.sqlite
+        access-key-id: ${S3_ACCESS_KEY_ID}
+        secret-access-key: ${S3_SECRET_ACCESS_KEY}
+  - path: /data/rigo-production-repo.sqlite
+    replicas:
+      - type: s3
+        endpoint: ${S3_ENDPOINT}
+        region: ${S3_REGION}
+        bucket: ${S3_BUCKET}
+        path: rigo/rigo-production-repo.sqlite
+        access-key-id: ${S3_ACCESS_KEY_ID}
+        secret-access-key: ${S3_SECRET_ACCESS_KEY}
