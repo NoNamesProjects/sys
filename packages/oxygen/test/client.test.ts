@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { OxygenClient, CREATE_UNCERTAIN } from '../src/client.js';
 import { buildCatalog } from '../src/catalog.js';
-import { OxygenError } from '@rigo/core';
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/oxygen');
 const fx = (name: string) => JSON.parse(readFileSync(join(fixtures, name), 'utf8'));

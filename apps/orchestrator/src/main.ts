@@ -25,7 +25,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error('orchestrator failed to start:', err);
   process.exit(1);
 });

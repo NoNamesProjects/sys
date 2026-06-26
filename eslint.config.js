@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/*.generated.ts',
       'packages/oxygen/src/spec-types.ts',
       'docs/design-reference/**',
+      '**/next-env.d.ts',
     ],
   },
   ...tseslint.configs.recommended,

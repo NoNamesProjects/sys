@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BoxNowClient } from '../src/client.js';
-import { BoxNowError, ConfigError } from '@rigo/core';
+import { ConfigError } from '@rigo/core';
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/boxnow');
 const fx = (name: string) => JSON.parse(readFileSync(join(fixtures, name), 'utf8'));
