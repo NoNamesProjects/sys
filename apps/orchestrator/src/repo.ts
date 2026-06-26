@@ -52,7 +52,10 @@ export class OrderRepo {
   }
 
   createBatch(id: string, total: number, now: string): void {
-    this.db.prepare('INSERT INTO batches (id, total, created_at) VALUES (?, ?, ?)').run(id, total, now);
+    // Idempotent: re-running a batch with the same id updates the total, never collides.
+    this.db
+      .prepare('INSERT INTO batches (id, total, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET total = excluded.total')
+      .run(id, total, now);
   }
 
   getBatchOrderNumbers(batchId: string): string[] {

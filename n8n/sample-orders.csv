@@ -1,0 +1,5 @@
+order_number,recipient_name,recipient_phone,recipient_email,locker_id,payment_mode,cod_amount,compartment_size,parcel_weight,doc_type,customer_afm,line_description,line_quantity,line_net_value,vat_category
+1042,Γ. Παπαδόπουλος,6900000001,g.papadopoulos@example.gr,LCK-ATH-001,prepaid,,1,500,11.1,,Μπλουζάκι βαμβακερό,2,10.00,1
+1043,Μ. Ιωάννου,6900000002,m.ioannou@example.gr,LCK-THE-014,cod,126.00,2,1200,11.1,,Παπούτσια δερμάτινα,1,101.61,1
+1044,Α. Δημητρίου,6900000003,a.dimitriou@example.gr,LCK-ATH-007,prepaid,,1,300,11.2,,Συνδρομή υπηρεσίας,1,15.24,1
+2001,Εμπορική ΑΕ,6900000004,orders@empoiki.gr,LCK-ATH-001,prepaid,,2,2000,1.1,094512345,Χονδρική παραγγελία,10,40.32,1

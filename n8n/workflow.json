@@ -1,0 +1,152 @@
+{
+  "name": "Rigo — CSV → BOX NOW + Oxygen → Email → Log",
+  "active": false,
+  "settings": { "executionOrder": "v1", "saveDataErrorExecution": "all", "saveDataSuccessExecution": "all" },
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "When clicking Test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-120, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "orchestratorUrl", "value": "http://localhost:8080", "type": "string" },
+            { "id": "a2", "name": "sharedSecret", "value": "={{ $env.RIGO_SHARED_SECRET }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [80, 300]
+    },
+    {
+      "parameters": { "fileSelector": "./orders.csv", "options": {} },
+      "id": "read-csv",
+      "name": "Read CSV from Disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [280, 300]
+    },
+    {
+      "parameters": { "operation": "csv", "options": {} },
+      "id": "extract-csv",
+      "name": "Extract From File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "loop",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Map one flat CSV row → the normalized Order the orchestrator expects.\n// (Single line per order here; for multi-line orders use the /batches endpoint with raw CSV.)\nconst r = $json;\nconst num = (v) => (v == null || v === '' ? undefined : /^\\d+,\\d+$/.test(String(v)) ? String(v).replace(',', '.') : String(v));\nconst docType = (r.doc_type || '11.1').trim();\nconst isInvoice = docType === '1.1' || docType === '2.1';\nconst kind = docType === '11.2' || docType === '2.1' ? 'services' : 'goods';\nconst vatMap = { '1': 'STANDARD_24', '2': 'REDUCED_13', '3': 'SUPER_REDUCED_6', '7': 'ZERO_0', '8': 'EXEMPT' };\nconst order = {\n  orderNumber: String(r.order_number),\n  isInvoice,\n  customer: {\n    name: r.recipient_name,\n    email: r.recipient_email,\n    phone: r.recipient_phone,\n    vatNumber: r.customer_afm || null,\n  },\n  lines: [{\n    description: r.line_description,\n    kind,\n    quantity: num(r.line_quantity) || '1',\n    unitNetValue: num(r.line_net_value) || '0',\n    vatCategory: vatMap[String(r.vat_category).trim()] || 'STANDARD_24',\n  }],\n  paymentMethod: r.payment_method || 'card',\n  series: r.series || undefined,\n  shipping: {\n    lockerId: r.locker_id || undefined,\n    originWarehouseId: r.origin_warehouse_id || undefined,\n    paymentMode: (r.payment_mode || 'prepaid') === 'cod' ? 'cod' : 'prepaid',\n    codAmount: num(r.cod_amount),\n    compartmentSize: Number(num(r.compartment_size) || '1') || 1,\n    parcelWeight: Number(num(r.parcel_weight) || '0') || 0,\n  },\n};\nreturn { json: order };"
+      },
+      "id": "build-order",
+      "name": "Build Order JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.orchestratorUrl }}/process-order",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-Rigo-Secret", "value": "={{ $('Config').first().json.sharedSecret }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": { "timeout": 60000 }
+      },
+      "id": "http-process",
+      "name": "Orchestrator /process-order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1080, 300],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Log", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["orderNumber"],
+          "value": {
+            "orderNumber": "={{ $json.orderNumber }}",
+            "status": "={{ $json.status }}",
+            "voucher": "={{ $json.voucher }}",
+            "mark": "={{ $json.mark }}",
+            "trackingUrl": "={{ $json.trackingUrl }}",
+            "qrUrl": "={{ $json.qrUrl }}",
+            "error": "",
+            "updatedAt": "={{ $json.updatedAt }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "log-success",
+      "name": "Log: write-back (success)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1320, 200]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Log", "mode": "name" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["orderNumber"],
+          "value": {
+            "orderNumber": "={{ $('Build Order JSON').item.json.orderNumber }}",
+            "status": "ERROR_INFRA",
+            "error": "={{ $json.error?.code || $json.error?.message || 'request failed' }}",
+            "updatedAt": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "log-error",
+      "name": "Log: write-back (error)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1320, 420]
+    }
+  ],
+  "connections": {
+    "When clicking Test": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
+    "Config": { "main": [[{ "node": "Read CSV from Disk", "type": "main", "index": 0 }]] },
+    "Read CSV from Disk": { "main": [[{ "node": "Extract From File", "type": "main", "index": 0 }]] },
+    "Extract From File": { "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]] },
+    "Loop Over Items": { "main": [[], [{ "node": "Build Order JSON", "type": "main", "index": 0 }]] },
+    "Build Order JSON": { "main": [[{ "node": "Orchestrator /process-order", "type": "main", "index": 0 }]] },
+    "Orchestrator /process-order": {
+      "main": [
+        [{ "node": "Log: write-back (success)", "type": "main", "index": 0 }],
+        [{ "node": "Log: write-back (error)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log: write-back (success)": { "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]] },
+    "Log: write-back (error)": { "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]] }
+  }
+}
