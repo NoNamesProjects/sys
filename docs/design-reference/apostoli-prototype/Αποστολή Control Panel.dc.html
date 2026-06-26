@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.app{--bg:#f4f3ef;--surface:#fff;--ink:#1d2026;--mut:#71757d;--mut2:#9a9da0;--line:#e6e3dc;--line2:#efece6;--green:#0e7a6b;--green-bg:#e4f0ed;--terra:#b5642e;--terra-bg:#f6ece2;--indigo:#3a4a8a;--indigo-bg:#e9ebf4;font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;display:grid;grid-template-columns:248px 1fr;letter-spacing:-0.005em}
+.mono{font-family:'IBM Plex Mono',monospace;font-feature-settings:'tnum'}
+/* sidebar */
+.side{background:#fbfaf7;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 16px;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--ink);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.bname{font-weight:600;font-size:16px;letter-spacing:-0.02em}
+.modepill{margin:0 8px 16px;padding:7px 10px;border-radius:8px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;border:1px solid var(--line)}
+.modepill.sb{background:#f0f1f2;color:var(--mut)}
+.modepill.lv{background:var(--terra-bg);color:var(--terra);border-color:#e7cfba}
+.mdot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.navsec{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--mut2);padding:14px 12px 6px}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;border:1px solid transparent}
+.nav svg{width:17px;height:17px;flex:0 0 auto;stroke:currentColor;stroke-width:1.7;fill:none}
+.nav.on{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,0.03);font-weight:600}
+.nav.off{cursor:default;color:var(--mut2)}
+.navcount{margin-left:auto;font-size:12px;font-weight:600;background:var(--terra-bg);color:var(--terra);padding:1px 8px;border-radius:20px}
+/* main */
+.main{display:flex;flex-direction:column;min-width:0}
+.envbar{display:flex;align-items:center;gap:12px;padding:9px 28px;font-size:13px;font-weight:500;border-bottom:1px solid var(--line)}
+.envbar.sb{background:#eef0f1;color:var(--mut)}
+.envbar.lv{background:var(--terra-bg);color:var(--terra);border-bottom:1px solid #e7cfba}
+.envdot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.envtoggle{margin-left:auto;font-size:12px;font-weight:600;color:inherit;background:rgba(0,0,0,0.05);border:1px solid rgba(0,0,0,0.08);padding:5px 12px;border-radius:7px;cursor:pointer}
+.content{padding:30px 36px 60px;max-width:1180px;width:100%}
+/* page header */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+.peyebrow{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--mut);margin-bottom:7px}
+.ptitle{font-size:26px;font-weight:600;letter-spacing:-0.02em;margin:0}
+.psub{font-size:14px;color:var(--mut);margin-top:7px}
+.btn{font-family:inherit;font-size:14px;font-weight:600;padding:10px 16px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.prim{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.sm{padding:7px 13px;font-size:13px}
+.btn.solveg{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.solvet{background:var(--terra);color:#fff;border-color:var(--terra)}
+.btn.solvei{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+/* progress summary */
+.pbar{height:9px;border-radius:6px;background:#e9e6df;overflow:hidden;margin:18px 0 8px}
+.pfill{height:100%;background:var(--ink);border-radius:6px}
+.pbarmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:22px}
+.pbarmeta .mono{color:var(--ink);font-weight:600}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.chip{display:flex;align-items:center;gap:9px;padding:11px 15px;border-radius:11px;border:1px solid var(--line);background:#fff;flex:1 1 0;min-width:150px}
+.chipdot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.chip .num{font-size:22px;font-weight:700;letter-spacing:-0.02em}
+.chip .lab{font-size:12.5px;color:var(--mut);font-weight:500}
+.cd-green{background:var(--green)}.cd-indigo{background:var(--indigo)}.cd-terra{background:var(--terra)}.cd-idle{background:#c7c3ba}
+.chip.attn{border-color:#e7cfba;background:var(--terra-bg)}
+/* order table */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.othead{display:grid;grid-template-columns:88px minmax(150px,1fr) 104px 392px 168px;gap:16px;padding:13px 22px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--mut);background:#faf9f6;border-bottom:1px solid var(--line)}
+.orow{display:grid;grid-template-columns:88px minmax(150px,1fr) 104px 392px 168px;gap:16px;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line2)}
+.otable.dense .orow{padding:11px 22px}
+.orow.last{border-bottom:none}
+.orow.flag{background:linear-gradient(90deg,var(--terra-bg),#fff 60%)}
+.oid{font-size:13.5px;font-weight:600}
+.ocust{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oamt{font-size:14px;font-weight:600;text-align:right}
+/* pipeline */
+.pipe{display:flex;align-items:flex-start}
+.step{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.conn{position:absolute;top:10px;right:50%;width:100%;height:2px;background:var(--line);z-index:0}
+.conn.fill{background:var(--green)}
+.conn.none{display:none}
+.dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--mut2);position:relative;z-index:1}
+.slabel{font-size:11px;color:var(--mut2);white-space:nowrap;font-weight:500}
+.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.done .slabel{color:var(--green)}
+.failed .dot{background:var(--terra);border-color:var(--terra);color:#fff}
+.failed .slabel{color:var(--terra);font-weight:600}
+.active .dot{background:#fff;border-color:var(--indigo);color:var(--indigo);animation:pulse 1.6s ease-out infinite}
+.active .slabel{color:var(--indigo);font-weight:600}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(58,74,138,0.35)}70%{box-shadow:0 0 0 6px rgba(58,74,138,0)}100%{box-shadow:0 0 0 0 rgba(58,74,138,0)}}
+/* status badge */
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:20px;font-size:12.5px;font-weight:600}
+.badge .bd{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.badge.done{background:var(--green-bg);color:var(--green)}
+.badge.prog{background:var(--indigo-bg);color:var(--indigo)}
+.badge.attn{background:var(--terra-bg);color:var(--terra)}
+.badge.idle{background:#f0efeb;color:var(--mut)}
+.badge.done .bd{background:var(--green)}.badge.prog .bd{background:var(--indigo)}.badge.attn .bd{background:var(--terra)}.badge.idle .bd{background:#bdb9b0}
+/* completion banner */
+.donebar{display:flex;align-items:center;gap:16px;padding:18px 22px;margin-top:22px;border-radius:14px;background:var(--green-bg);border:1px solid #cfe2db}
+.donebar .bigicon{width:38px;height:38px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto}
+/* review queue */
+.rcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:20px}
+.rlist{display:flex;flex-direction:column;gap:12px}
+.rwhy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 auto}
+.rtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rreason{font-size:14.5px;font-weight:500;line-height:1.45}
+.rcalm{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+.rcalm svg{width:14px;height:14px;stroke:var(--green);stroke-width:1.8;fill:none;flex:0 0 auto}
+.rstep{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;padding:3px 9px;border-radius:6px;background:var(--terra-bg);color:var(--terra)}
+.ramt{font-size:14px;font-weight:600}
+.ractions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.linklike{font-size:13px;color:var(--mut);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:72px 24px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.echeck{width:64px;height:64px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:20px}
+.etitle{font-size:21px;font-weight:600;letter-spacing:-0.01em}
+.esub{font-size:14px;color:var(--mut);margin-top:9px;max-width:380px;line-height:1.5}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.densitytog{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+.dbtn{font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;background:#fff;color:var(--mut);border:none;cursor:pointer}
+.dbtn.on{background:var(--ink);color:#fff}
+@media(max-width:880px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.othead{display:none}.orow{grid-template-columns:1fr 1fr;gap:12px}.pipe{grid-column:1/-1;margin-top:6px}}
+</style>
+</helmet>
+<div class="app">
+<aside class="side">
+<div class="brand"><div class="logo">Α</div><div class="bname">Αποστολή</div></div>
+<div class="modepill {{modeCls}}"><span class="mdot"></span>{{modePill}}</div>
+<div class="navsec">Λειτουργία</div>
+<div class="nav off"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>Πίνακας</div>
+<div class="nav off"><svg viewBox="0 0 24 24"><path d="M12 16V4M12 4l-4 4M12 4l4 4"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>Νέα παρτίδα</div>
+<div class="nav {{progOn}}" onClick="{{goProgress}}"><svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-7M19 18v-4"></path></svg>Πρόοδος παρτίδας</div>
+<div class="nav {{reviewOn}}" onClick="{{goReview}}"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"></circle><circle cx="6" cy="17" r="2"></circle><path d="M11 7h9M11 17h9"></path></svg>Ουρά ελέγχου<sc-if value="{{showQueueCount}}" hint-placeholder-val="{{true}}"><span class="navcount">{{queueCount}}</span></sc-if></div>
+<div class="navsec">Αρχείο</div>
+<div class="nav off"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>Ιστορικό</div>
+<div class="nav off"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 4v3M12 17v3M4 12h3M17 12h3"></path></svg>Ρυθμίσεις</div>
+</aside>
+<div class="main">
+<div class="envbar {{modeCls}}"><span class="envdot"></span>{{envText}}<button class="envtoggle" onClick="{{toggleMode}}">{{envBtn}}</button></div>
+<div class="content">
+
+<sc-if value="{{isProgress}}" hint-placeholder-val="{{true}}">
+<div>
+<div class="phead">
+<div><div class="peyebrow">Επεξεργασία παρτίδας</div><h1 class="ptitle">Παρτίδα 2026-0612</h1><div class="psub">Μεταφορτώθηκε σήμερα, 11:42 · 42 παραγγελίες · σειρά παραστατικών Α</div></div>
+<button class="btn prim" onClick="{{goReview}}">Άνοιγμα ουράς ελέγχου →</button>
+</div>
+<div class="pbar"><div class="pfill" style="width:74%"></div></div>
+<div class="pbarmeta"><span><span class="mono">31</span> από <span class="mono">42</span> παραγγελίες επεξεργάστηκαν</span><span>Η παρτίδα συνεχίζεται — οι αποτυχίες δεν τη σταματούν</span></div>
+<div class="chips">
+<div class="chip"><span class="chipdot cd-green"></span><div><div class="num mono">28</div><div class="lab">Ολοκληρώθηκαν</div></div></div>
+<div class="chip"><span class="chipdot cd-indigo"></span><div><div class="num mono">2</div><div class="lab">Σε εξέλιξη</div></div></div>
+<div class="chip attn"><span class="chipdot cd-terra"></span><div><div class="num mono">3</div><div class="lab">Χρειάζονται έλεγχο</div></div></div>
+<div class="chip"><span class="chipdot cd-idle"></span><div><div class="num mono">9</div><div class="lab">Σε αναμονή</div></div></div>
+</div>
+<div class="toolbar"><div class="densitytog"><button class="dbtn {{comfOn}}" onClick="{{setComf}}">Άνετα</button><button class="dbtn {{compOn}}" onClick="{{setComp}}">Συμπτυγμένα</button></div></div>
+<div class="card"><div class="otable {{densityCls}}">
+<div class="othead"><div>Παραγγελία</div><div>Πελάτης</div><div style="text-align:right">Ποσό</div><div style="text-align:center">Ροή επεξεργασίας</div><div>Κατάσταση</div></div>
+<sc-for list="{{orders}}" as="o" hint-placeholder-count="9">
+<div class="orow {{o.rowCls}}">
+<div class="oid mono">#{{o.id}}</div>
+<div class="ocust">{{o.name}}</div>
+<div class="oamt mono">€{{o.amt}}</div>
+<div class="pipe"><sc-for list="{{o.steps}}" as="s" hint-placeholder-count="4"><div class="step {{s.cls}}"><i class="conn {{s.connCls}}"></i><span class="dot">{{s.mark}}</span><span class="slabel">{{s.label}}</span></div></sc-for></div>
+<div><span class="badge {{o.stCls}}"><span class="bd"></span>{{o.stLabel}}</span></div>
+</div>
+</sc-for>
+</div></div>
+<div class="donebar"><div class="bigicon">✓</div><div class="f1"><div style="font-weight:600;font-size:15px">Με την ολοκλήρωση: <span class="mono">39</span> ολοκληρώθηκαν · <span class="mono">3</span> χρειάζονται έλεγχο</div><div style="font-size:13px;color:var(--mut);margin-top:3px">Καμία διπλή χρέωση ή διπλό παραστατικό — η επανάληψη μιας παραγγελίας είναι ασφαλής.</div></div><button class="btn" onClick="{{goReview}}">Δες τι χρειάζεται έλεγχο</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isReview}}" hint-placeholder-val="{{true}}">
+<div>
+<div class="phead">
+<div><div class="peyebrow">Παρτίδα 2026-0612</div><h1 class="ptitle">Ουρά ελέγχου</h1><div class="psub">{{reviewSub}}</div></div>
+<sc-if value="{{hasReview}}" hint-placeholder-val="{{true}}"><button class="btn" onClick="{{goProgress}}">← Πίσω στην παρτίδα</button></sc-if>
+</div>
+<sc-if value="{{hasReview}}" hint-placeholder-val="{{true}}">
+<div class="rlist">
+<sc-for list="{{reviewItems}}" as="r" hint-placeholder-count="4">
+<div class="rcard">
+<div class="rwhy">
+<div class="rtop"><span class="oid mono">#{{r.id}}</span><span class="ocust">{{r.name}}</span><span class="rstep">{{r.step}}</span><span class="ramt mono">€{{r.amt}}</span></div>
+<div class="rreason">{{r.reason}}</div>
+<div class="rcalm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg>{{r.calm}}</div>
+</div>
+<div class="ractions"><span class="linklike">Λεπτομέρειες</span><button class="btn {{r.btnCls}} sm">{{r.action}}</button></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{reviewEmpty}}" hint-placeholder-val="{{true}}">
+<div class="empty"><div class="echeck">✓</div><div class="etitle">Όλα τακτοποιημένα</div><div class="esub">Δεν υπάρχουν παραγγελίες που χρειάζονται έλεγχο. Όλα τα παραστατικά εκδόθηκαν και τα email στάλθηκαν.</div><button class="btn prim" style="margin-top:22px" onClick="{{goProgress}}">Δες την παρτίδα</button></div>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:920},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;sandbox&quot;,&quot;live&quot;],&quot;default&quot;:&quot;sandbox&quot;,&quot;tsType&quot;:&quot;'sandbox'|'live'&quot;},&quot;reviewState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;populated&quot;,&quot;empty&quot;],&quot;default&quot;:&quot;populated&quot;,&quot;tsType&quot;:&quot;'populated'|'empty'&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;comfortable&quot;,&quot;compact&quot;],&quot;default&quot;:&quot;comfortable&quot;,&quot;tsType&quot;:&quot;'comfortable'|'compact'&quot;}}">
+class Component extends DCLogic {
+  state = { screen: 'progress', mode: 'sandbox', density: 'comfortable', emptyDemo: false };
+
+  get mode(){ return this.props.mode ?? this.state.mode; }
+  get density(){ return this.props.density ?? this.state.density; }
+  get empty(){ return (this.props.reviewState ? this.props.reviewState === 'empty' : this.state.emptyDemo); }
+
+  buildSteps(states){
+    const labels = ['Ετικέτα','Απόδειξη','Email','Έτοιμο'];
+    return states.map((st,i)=>({
+      label: labels[i],
+      cls: st,
+      mark: st==='done' ? '✓' : (st==='failed' ? '!' : ''),
+      connCls: i===0 ? 'none' : (states[i-1]==='done' ? 'fill' : '')
+    }));
+  }
+  statusOf(states){
+    if(states.includes('failed')) return ['attn','Χρειάζεται έλεγχο'];
+    if(states.includes('active')) return ['prog','Σε εξέλιξη'];
+    if(states.every(s=>s==='done')) return ['done','Ολοκληρώθηκε'];
+    return ['idle','Σε αναμονή'];
+  }
+
+  renderVals(){
+    const raw = [
+      {id:'1042', name:'Γ. Παπαδόπουλος', amt:'48,40', st:['done','done','done','done']},
+      {id:'1043', name:'Μ. Ιωάννου', amt:'126,00', st:['done','done','done','done']},
+      {id:'1044', name:'Α. Δημητρίου', amt:'18,90', st:['done','done','active','pending']},
+      {id:'1045', name:'Ε. Κωνσταντίνου', amt:'74,50', st:['done','failed','pending','pending']},
+      {id:'1046', name:'Σ. Νικολάου', amt:'255,00', st:['done','active','pending','pending']},
+      {id:'1047', name:'Δ. Γεωργίου', amt:'9,90', st:['done','done','done','done']},
+      {id:'1048', name:'Κ. Αντωνίου', amt:'61,20', st:['done','done','failed','pending']},
+      {id:'1049', name:'Β. Παππά', amt:'33,00', st:['pending','pending','pending','pending']},
+      {id:'1050', name:'Φ. Μακρή', amt:'112,80', st:['pending','pending','pending','pending']}
+    ];
+    const orders = raw.map((o,idx)=>{
+      const [stCls, stLabel] = this.statusOf(o.st);
+      return { id:o.id, name:o.name, amt:o.amt, steps:this.buildSteps(o.st), stCls, stLabel,
+        rowCls: (stCls==='attn'?'flag':'') + (idx===raw.length-1?' last':'') };
+    });
+
+    const reviewItems = [
+      {id:'1045', name:'Ε. Κωνσταντίνου', amt:'74,50', step:'Απόδειξη',
+       reason:'Επιλέχθηκε τιμολόγιο, αλλά λείπει το ΑΦΜ του πελάτη.',
+       calm:'Η ετικέτα BOX NOW δημιουργήθηκε κανονικά — εκκρεμεί μόνο το παραστατικό.',
+       action:'Συμπλήρωση ΑΦΜ', btnCls:'solvet'},
+      {id:'1048', name:'Κ. Αντωνίου', amt:'61,20', step:'Email',
+       reason:'Η απόδειξη εκδόθηκε κανονικά, αλλά το email δεν στάλθηκε.',
+       calm:'Καμία ενέργεια δεν χάθηκε — η επαναποστολή δεν δημιουργεί νέο παραστατικό.',
+       action:'Επαναποστολή email', btnCls:'solveg'},
+      {id:'1051', name:'Ρ. Βασιλείου', amt:'27,30', step:'Απόδειξη',
+       reason:'Προσωρινό σφάλμα του παρόχου κατά την έκδοση.',
+       calm:'Καμία χρέωση δεν έγινε — η επανάληψη είναι ασφαλής και δεν διπλασιάζει τίποτα.',
+       action:'Επανάληψη', btnCls:'solvei'},
+      {id:'1039', name:'Θ. Σταύρου', amt:'15,00', step:'Ετικέτα',
+       reason:'Λείπει ο αριθμός τηλεφώνου — δεν δημιουργήθηκε ετικέτα BOX NOW.',
+       calm:'Συμπλήρωσε το τηλέφωνο και η παραγγελία θα προχωρήσει αυτόματα.',
+       action:'Επεξεργασία & επανάληψη', btnCls:'solvet'}
+    ];
+
+    const isLive = this.mode === 'live';
+    const isReview = this.state.screen === 'review';
+    return {
+      isProgress: this.state.screen === 'progress',
+      isReview,
+      orders, reviewItems,
+      hasReview: isReview && !this.empty,
+      reviewEmpty: isReview && this.empty,
+      reviewSub: this.empty ? 'Καμία εκκρεμότητα.' : 'Μόνο οι παραγγελίες που χρειάζονται την προσοχή σου. Κάθε μία έχει μία ενέργεια που τη λύνει.',
+      queueCount: this.empty ? '0' : String(reviewItems.length),
+      showQueueCount: !this.empty,
+      // mode / env
+      modeCls: isLive ? 'lv' : 'sb',
+      modePill: isLive ? 'Ζωντανό (Live)' : 'Δοκιμαστικό (Sandbox)',
+      envText: isLive ? 'Ζωντανό περιβάλλον — εκδίδονται πραγματικά νόμιμα παραστατικά myDATA.' : 'Δοκιμαστικό περιβάλλον — δεν εκδίδονται πραγματικά παραστατικά.',
+      envBtn: isLive ? 'Μετάβαση σε δοκιμαστικό' : 'Μετάβαση σε ζωντανό',
+      toggleMode: ()=> this.setState(s=>({ mode: (this.mode==='live'?'sandbox':'live') })),
+      // nav
+      progOn: this.state.screen==='progress' ? 'on' : '',
+      reviewOn: isReview ? 'on' : '',
+      goProgress: ()=> this.setState({ screen:'progress' }),
+      goReview: ()=> this.setState({ screen:'review' }),
+      // density
+      densityCls: this.density==='compact' ? 'dense' : '',
+      comfOn: this.density==='comfortable' ? 'on' : '',
+      compOn: this.density==='compact' ? 'on' : '',
+      setComf: ()=> this.setState({ density:'comfortable' }),
+      setComp: ()=> this.setState({ density:'compact' })
+    };
+  }
+}
+</script>
+</body>
+</html>

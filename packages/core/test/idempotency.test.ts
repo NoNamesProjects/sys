@@ -1,0 +1,102 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import { IdempotencyStore, idempotencyDbPath } from '../src/idempotency.js';
+
+const tmpDbs: string[] = [];
+function freshStore(env: 'sandbox' | 'production' = 'sandbox', now?: () => Date) {
+  const dir = join(tmpdir(), `rigo-test-${randomUUID()}`);
+  const dbPath = idempotencyDbPath(dir, env);
+  tmpDbs.push(dir);
+  return { store: new IdempotencyStore(now ? { dbPath, env, now } : { dbPath, env }), dir, dbPath };
+}
+
+afterEach(() => {
+  while (tmpDbs.length) {
+    try {
+      rmSync(tmpDbs.pop()!, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+  }
+});
+
+describe('IdempotencyStore (ADR-002)', () => {
+  it('begin returns CLAIMED once, then IN_FLIGHT, then ALREADY_DONE — proving 0 duplicate work', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1042', 'hashA');
+    expect(store.begin('1042', 'boxnow')).toBe('CLAIMED');
+    expect(store.begin('1042', 'boxnow')).toBe('IN_FLIGHT'); // a concurrent claim loses safely
+    store.complete('1042', 'boxnow', { voucher: '9219709201' });
+    expect(store.begin('1042', 'boxnow')).toBe('ALREADY_DONE'); // re-run never re-creates
+  });
+
+  it('a FAILED step is reclaimable; an UNCERTAIN step is not (ADR-007)', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1', 'h');
+    store.begin('1', 'oxygen');
+    store.fail('1', 'oxygen', { code: 'OXYGEN_TRANSIENT' });
+    expect(store.begin('1', 'oxygen')).toBe('CLAIMED'); // retry allowed
+    store.fail('1', 'oxygen', { code: 'RECEIPT_UNCERTAIN' }, { uncertain: true });
+    expect(store.begin('1', 'oxygen')).toBe('UNCERTAIN'); // never auto-reclaimed
+  });
+
+  it('derives overall status from sub-steps', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1', 'h');
+    store.begin('1', 'boxnow');
+    let rec = store.complete('1', 'boxnow', { voucher: 'v' });
+    expect(rec.status).toBe('IN_PROGRESS');
+    store.begin('1', 'oxygen');
+    rec = store.fail('1', 'oxygen', { code: 'X' });
+    expect(rec.status).toBe('NEEDS_REVIEW'); // never email a half-issued order
+  });
+
+  it('raises a conflict when the same orderNumber arrives with different content', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1042', 'hashA');
+    expect(() => store.ensureOrder('1042', 'hashA')).not.toThrow(); // same content collapses
+    expect(() => store.ensureOrder('1042', 'hashB')).toThrow(/differs/);
+  });
+
+  it('ENV NAMESPACING: a sandbox DONE row is invisible to a production reader (the landmine)', () => {
+    const dir = join(tmpdir(), `rigo-test-${randomUUID()}`);
+    tmpDbs.push(dir);
+    const sandbox = new IdempotencyStore({ dbPath: idempotencyDbPath(dir, 'sandbox'), env: 'sandbox' });
+    sandbox.ensureOrder('1042', 'h');
+    sandbox.begin('1042', 'boxnow');
+    sandbox.complete('1042', 'boxnow', { voucher: 'v' });
+    sandbox.close();
+
+    // Production uses a DIFFERENT db file — it must NOT see the sandbox order, so it would issue for real.
+    const prod = new IdempotencyStore({ dbPath: idempotencyDbPath(dir, 'production'), env: 'production' });
+    expect(prod.getOrder('1042')).toBeUndefined();
+    prod.close();
+  });
+
+  it('findStranded surfaces rows left IN_FLIGHT past the cutoff', () => {
+    let t = new Date('2026-06-26T10:00:00Z');
+    const { store } = freshStore('sandbox', () => t);
+    store.ensureOrder('1', 'h');
+    store.begin('1', 'oxygen'); // left IN_FLIGHT (crash)
+    t = new Date('2026-06-26T10:10:00Z');
+    const stranded = store.findStranded(5 * 60 * 1000, t);
+    expect(stranded.map((s) => s.orderNumber)).toContain('1');
+  });
+
+  it('lists orders for the dashboard projection, filtered by status', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1', 'h1');
+    store.ensureOrder('2', 'h2');
+    store.begin('2', 'boxnow');
+    store.complete('2', 'boxnow', { voucher: 'v' });
+    store.begin('2', 'oxygen');
+    store.complete('2', 'oxygen', { mark: 'm' });
+    store.begin('2', 'email');
+    store.complete('2', 'email', { messageId: 'x' });
+    expect(store.listOrders({ status: 'DONE' }).map((o) => o.orderNumber)).toEqual(['2']);
+    expect(store.listOrders().length).toBe(2);
+  });
+});
