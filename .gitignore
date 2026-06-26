@@ -1,36 +1,32 @@
-# dependencies
-node_modules/
-.pnpm-store/
 
-# build output
-dist/
-*.tsbuildinfo
-.next/
-out/
-
-# env / secrets — NEVER commit
-.env
-.env.*
 !.env.example
-
+# build output
+# dependencies
+# env / secrets — NEVER commit
 # local data — PII / legal documents must never be committed
-data/
+# logs
+# os / editor
+# test / coverage
+**/dist/
+*.log
+*.pdf
 *.sqlite
 *.sqlite-*
-pdf-store/
-*.pdf
-
-# logs
-*.log
-logs/
-
-# os / editor
-.DS_Store
-.thumbnail
-.idea/
-.vscode/
 *.swp
-
-# test / coverage
-coverage/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.idea/
+.next/
+.pnpm-store/
+.thumbnail
 .vitest/
+.vscode/
+coverage/
+data/
+dist/
+logs/
+node_modules/
+out/
+pdf-store/

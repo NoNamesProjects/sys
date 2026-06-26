@@ -1,0 +1,10 @@
+{
+  "data": [
+    {
+      "id": "9219709201",
+      "orderNumber": "1042",
+      "state": "new",
+      "parcelLabelUrl": "https://api-stage.boxnow.gr/api/v1/parcels/9219709201/label.pdf"
+    }
+  ]
+}
