@@ -86,6 +86,21 @@ describe('IdempotencyStore (ADR-002)', () => {
     expect(stranded.map((s) => s.orderNumber)).toContain('1');
   });
 
+  it('purgeOlderThan deletes terminal rows past the window but keeps IN_FLIGHT (ADR-010)', () => {
+    let t = new Date('2026-06-01T10:00:00Z');
+    const { store } = freshStore('sandbox', () => t);
+    store.ensureOrder('old-done', 'h1');
+    store.begin('old-done', 'boxnow');
+    store.complete('old-done', 'boxnow', { voucher: 'v' });
+    store.ensureOrder('old-inflight', 'h2');
+    store.begin('old-inflight', 'oxygen'); // left IN_FLIGHT
+    t = new Date('2026-07-15T10:00:00Z'); // 44 days later
+    const purged = store.purgeOlderThan(30, t);
+    expect(purged).toBe(1); // only the terminal row
+    expect(store.getOrder('old-done')).toBeUndefined();
+    expect(store.getOrder('old-inflight')).toBeDefined(); // never purge in-flight
+  });
+
   it('lists orders for the dashboard projection, filtered by status', () => {
     const { store } = freshStore();
     store.ensureOrder('1', 'h1');

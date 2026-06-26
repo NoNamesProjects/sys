@@ -3,9 +3,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { isRigoError, safeParseOrder, parseOrdersCsv, describeEnv, type Order, type OrderStatus } from '@rigo/core';
 import { processOrder, type ProcessDeps } from './process-order.js';
 import { toProjection } from './projection.js';
-import { OrderRepo } from './repo.js';
-import { verifyShopifyHmac, mapShopifyOrder } from './shopify.js';
-import type { OrchestratorContext } from './context.js';
+import { verifyShopifyHmac, mapShopifyOrder, shopifyOrderGid, lockerCandidateFields } from './shopify.js';
+import { purgeExpired, type OrchestratorContext } from './context.js';
 
 function constantTimeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
@@ -24,7 +23,7 @@ export interface BuildServerOptions {
 
 export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions = {}): FastifyInstance {
   const app = Fastify({ logger: false });
-  const repo = new OrderRepo(ctx.core.dataDir, ctx.core.env);
+  const repo = ctx.repo;
   const deps: ProcessDeps = ctx.deps;
   const now = opts.now ?? (() => new Date());
 
@@ -163,6 +162,12 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
     return { batch, orders };
   });
 
+  // ── ADR-010 retention purge (on-demand, observable) ──
+  app.post('/admin/purge', async () => {
+    const purged = purgeExpired(ctx);
+    return { ok: true, purged };
+  });
+
   // ── Shopify webhook (orders/paid): HMAC verify, fast-200, async worker ──
   app.post('/webhook/shopify', async (req, reply) => {
     if (!ctx.shopifyWebhookSecret) return reply.code(503).send({ ok: false, error: { code: 'RIGO_WEBHOOK_DISABLED', message: 'webhook secret not configured', retryable: false } });
@@ -171,9 +176,12 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
     if (!verifyShopifyHmac(raw, hmac, ctx.shopifyWebhookSecret)) {
       return reply.code(401).send({ ok: false, error: { code: 'RIGO_WEBHOOK_HMAC', message: 'invalid HMAC', retryable: false } });
     }
+    // Helps the operator find the store-specific locker key from a real order (ADR / Phase-0).
+    ctx.logger.debug({ candidates: lockerCandidateFields(req.body) }, 'shopify locker candidate fields');
+    const gid = shopifyOrderGid(req.body);
     let order: Order;
     try {
-      order = mapShopifyOrder(req.body);
+      order = mapShopifyOrder(req.body, ctx.shopifyMapConfig);
     } catch (err) {
       // Acknowledge so Shopify doesn't retry a permanently-unmappable order; log for review.
       ctx.logger.warn({ err: isRigoError(err) ? err.code : 'map-error' }, 'shopify order could not be mapped');
@@ -181,8 +189,17 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
     }
     // fast-200 + async worker so we never exceed Shopify's webhook timeout
     void reply.code(200).send({ ok: true, accepted: order.orderNumber });
-    setImmediate(() => {
-      processAndStore(order, null).catch((err) => ctx.logger.error({ err: isRigoError(err) ? err.code : 'process-error', orderNumber: order.orderNumber }, 'async webhook processing failed'));
+    setImmediate(async () => {
+      try {
+        const projection = await processAndStore(order, null);
+        // Write the BOX NOW voucher back to Shopify as a fulfillment + tracking (token-gated).
+        if (projection.status === 'DONE' && ctx.shopify && gid && projection.voucher) {
+          const r = await ctx.shopify.createFulfillment(gid, { number: projection.voucher, url: projection.trackingUrl ?? '', notifyCustomer: ctx.shopifyNotifyCustomer });
+          ctx.logger.info({ orderNumber: order.orderNumber, fulfillmentId: r.fulfillmentId, skipped: r.skipped }, 'shopify fulfillment written');
+        }
+      } catch (err) {
+        ctx.logger.error({ err: isRigoError(err) ? err.code : 'process-error', orderNumber: order.orderNumber }, 'async webhook processing failed');
+      }
     });
     return reply;
   });

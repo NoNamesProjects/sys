@@ -72,6 +72,13 @@ export class OrderRepo {
     return row ? { id: row.id, total: row.total, createdAt: row.created_at } : null;
   }
 
+  /** ADR-010 retention: delete order payloads (PII) older than `days`. Returns the count purged. */
+  purgeOlderThan(days: number, now: Date = new Date()): number {
+    const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString();
+    const res = this.db.prepare('DELETE FROM order_payloads WHERE created_at < ?').run(cutoff);
+    return Number(res.changes);
+  }
+
   close(): void {
     this.db.close();
   }

@@ -108,6 +108,14 @@ describe('orchestrator HTTP', () => {
     expect(r.json().status).toBe('DONE');
   });
 
+  it('POST /admin/purge runs the retention purge and returns counts (ADR-010)', async () => {
+    const r = await app.inject({ method: 'POST', url: '/admin/purge', headers: auth });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().purged).toHaveProperty('pdfs');
+    expect(r.json().purged).toHaveProperty('orders');
+    expect(r.json().purged).toHaveProperty('payloads');
+  });
+
   it('rejects a Shopify webhook with a bad HMAC', async () => {
     const r = await app.inject({ method: 'POST', url: '/webhook/shopify', headers: { 'content-type': 'application/json', 'x-shopify-hmac-sha256': 'wrong' }, payload: JSON.stringify({ name: '#9001' }) });
     expect(r.statusCode).toBe(401);

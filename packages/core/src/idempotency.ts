@@ -261,6 +261,23 @@ export class IdempotencyStore {
     return rows.map((r) => this.rowToRecord(r));
   }
 
+  /**
+   * ADR-010 retention: delete order rows older than `days` (terminal states only — never a row
+   * still IN_FLIGHT). Returns the count purged. The MARK lives on the issued document in myDATA /
+   * the provider portal; the local operational log is purged per the GDPR-minimization window.
+   */
+  purgeOlderThan(days: number, ref: Date = new Date()): number {
+    const cutoff = new Date(ref.getTime() - days * 86_400_000).toISOString();
+    const res = this.db
+      .prepare(
+        `DELETE FROM order_idempotency
+         WHERE env = ? AND updated_at < ?
+           AND boxnow_state != 'IN_FLIGHT' AND oxygen_state != 'IN_FLIGHT' AND email_state != 'IN_FLIGHT'`,
+      )
+      .run(this.env, cutoff);
+    return Number(res.changes);
+  }
+
   close(): void {
     this.db.close();
   }

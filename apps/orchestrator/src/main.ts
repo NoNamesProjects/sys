@@ -1,4 +1,4 @@
-import { buildContext } from './context.js';
+import { buildContext, purgeExpired } from './context.js';
 import { buildServer } from './server.js';
 import { reconcileStranded } from './process-order.js';
 
@@ -19,6 +19,16 @@ async function main(): Promise<void> {
     }
   }, 5 * 60 * 1000);
   reconcileTimer.unref();
+
+  // Daily ADR-010 retention purge (PDFs + PII order-log rows + payloads).
+  const purgeTimer = setInterval(() => {
+    try {
+      purgeExpired(ctx);
+    } catch (err) {
+      ctx.logger.error({ err: (err as Error).message }, 'purge failed');
+    }
+  }, 24 * 60 * 60 * 1000);
+  purgeTimer.unref();
 
   await app.listen({ port: ctx.port, host: '0.0.0.0' });
   ctx.logger.info({ port: ctx.port }, 'orchestrator listening');

@@ -2,6 +2,9 @@ import { loadConfig, hasCredential, ConfigError, IdempotencyStore, idempotencyDb
 import { BoxNowClient } from '@rigo/boxnow';
 import { OxygenClient, buildCatalog } from '@rigo/oxygen';
 import { FilePdfStore } from './pdf-store.js';
+import { OrderRepo } from './repo.js';
+import { ShopifyAdminClient } from './shopify-client.js';
+import { shopifyMapConfigFromEnv, type ShopifyMapConfig } from './shopify.js';
 import { BoxNowLabelAdapter, OxygenReceiptAdapter, SmtpEmailAdapter, type MerchantOrigin, type NodemailerTransport } from './adapters.js';
 import { MockLabelAdapter, MockReceiptAdapter, MockEmailAdapter, MOCK_CATALOG } from './mocks.js';
 import type { ProcessDeps } from './process-order.js';
@@ -13,9 +16,23 @@ export interface OrchestratorContext {
   shopifyWebhookSecret: string | undefined;
   store: IdempotencyStore;
   pdfStore: FilePdfStore;
+  repo: OrderRepo;
+  shopify: ShopifyAdminClient | undefined;
+  shopifyMapConfig: ShopifyMapConfig;
+  shopifyNotifyCustomer: boolean;
   deps: ProcessDeps;
   logger: Logger;
   mode: { boxnow: 'live' | 'mock'; oxygen: 'live' | 'mock'; email: 'live' | 'mock' };
+}
+
+/** ADR-010 retention purge: drop expired PDFs, order-log rows, and order payloads (all PII-bearing). */
+export function purgeExpired(ctx: OrchestratorContext, ref: Date = new Date()): { pdfs: number; orders: number; payloads: number } {
+  const days = ctx.core.pdfRetentionDays;
+  const pdfs = ctx.pdfStore.purge(days, ref);
+  const orders = ctx.store.purgeOlderThan(days, ref);
+  const payloads = ctx.repo.purgeOlderThan(days, ref);
+  ctx.logger.info({ pdfs, orders, payloads, days }, 'retention purge');
+  return { pdfs, orders, payloads };
 }
 
 function merchantOrigin(env: NodeJS.ProcessEnv, core: RigoConfig): MerchantOrigin {
@@ -36,7 +53,14 @@ export async function buildContext(env: NodeJS.ProcessEnv = process.env): Promis
   const logger = createLogger({ name: 'orchestrator' });
   const store = new IdempotencyStore({ dbPath: idempotencyDbPath(core.dataDir, core.env), env: core.env });
   const pdfStore = new FilePdfStore(core.dataDir, core.env);
+  const repo = new OrderRepo(core.dataDir, core.env);
   const mode = { boxnow: 'mock', oxygen: 'mock', email: 'mock' } as OrchestratorContext['mode'];
+
+  // Shopify Admin client (fulfillment write-back) — only when a token + shop are configured.
+  const shopify =
+    env.SHOPIFY_SHOP_DOMAIN && env.SHOPIFY_ADMIN_TOKEN
+      ? new ShopifyAdminClient({ shop: env.SHOPIFY_SHOP_DOMAIN, token: env.SHOPIFY_ADMIN_TOKEN, logger })
+      : undefined;
 
   // BOX NOW
   let label;
@@ -97,6 +121,10 @@ export async function buildContext(env: NodeJS.ProcessEnv = process.env): Promis
     shopifyWebhookSecret: env.SHOPIFY_WEBHOOK_SECRET || undefined,
     store,
     pdfStore,
+    repo,
+    shopify,
+    shopifyMapConfig: shopifyMapConfigFromEnv(env),
+    shopifyNotifyCustomer: env.SHOPIFY_NOTIFY_CUSTOMER === 'true',
     deps: { store, label, receipt, email, pdfStore, logger },
     logger,
     mode,
