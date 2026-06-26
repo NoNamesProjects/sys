@@ -24,3 +24,11 @@ export function vatRateFor(category: VatCategory): string {
 export function aadeVatCategoryCode(category: VatCategory): number {
   return VAT_CATEGORIES[category].aadeVatCategory;
 }
+
+/** Map a decimal VAT rate (e.g. 0.24) to the closest standard VatCategory. */
+export function vatCategoryFromRate(rate: number): VatCategory {
+  if (rate >= 0.235) return 'STANDARD_24';
+  if (rate >= 0.125) return 'REDUCED_13';
+  if (rate >= 0.055) return 'SUPER_REDUCED_6';
+  return 'ZERO_0';
+}

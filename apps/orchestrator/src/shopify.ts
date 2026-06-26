@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { parseOrder, ValidationError, type Order, type OrderInput } from '@rigo/core';
+import { parseOrder, ValidationError, vatCategoryFromRate, type Order, type OrderInput } from '@rigo/core';
 
 /** Verify a Shopify webhook HMAC over the raw request body. */
 export function verifyShopifyHmac(rawBody: Buffer | string, hmacHeader: string | undefined, secret: string): boolean {
@@ -107,15 +107,6 @@ export function lockerCandidateFields(raw: unknown): Record<string, unknown> {
     shipping_company: o.shipping_address?.company ?? null,
     shipping_lines: (o.shipping_lines ?? []).map((s) => s.title ?? s.code),
   };
-}
-
-/** Map a vat rate (e.g. 0.24) to our VatCategory key. */
-function vatCategoryFromRate(rate: number | undefined): OrderInput['lines'][number]['vatCategory'] {
-  if (rate === undefined) return 'STANDARD_24';
-  if (rate >= 0.235) return 'STANDARD_24';
-  if (rate >= 0.125) return 'REDUCED_13';
-  if (rate >= 0.055) return 'SUPER_REDUCED_6';
-  return 'ZERO_0';
 }
 
 /**

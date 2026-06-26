@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
-import { isRigoError, safeParseOrder, parseOrdersCsv, describeEnv, type Order, type OrderStatus } from '@rigo/core';
+import { isRigoError, safeParseOrder, parseAnyOrdersCsv, describeEnv, type Order, type OrderStatus } from '@rigo/core';
 import { processOrder, type ProcessDeps } from './process-order.js';
 import { toProjection } from './projection.js';
 import { verifyShopifyHmac, mapShopifyOrder, shopifyOrderGid, lockerCandidateFields } from './shopify.js';
@@ -120,7 +120,11 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
   function parseBatchBody(body: unknown): { orders: Order[]; errors: unknown[] } {
     const b = (body ?? {}) as { csv?: string; orders?: unknown[] };
     if (typeof b.csv === 'string') {
-      const { orders, errors } = parseOrdersCsv(b.csv);
+      // Auto-detects a Shopify export vs the native schema; reuses the configured locker/ΑΦΜ keys.
+      const { orders, errors } = parseAnyOrdersCsv(b.csv, {
+        lockerKeys: ctx.shopifyMapConfig.lockerKeys,
+        afmKeys: ctx.shopifyMapConfig.afmKeys,
+      });
       return { orders, errors };
     }
     const orders: Order[] = [];
