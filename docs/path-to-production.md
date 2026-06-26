@@ -41,8 +41,8 @@ the build status.
 | Webhook → process → write fulfillment (token-gated, idempotent, candidate-field logging) | ✅ done (`server.ts`) |
 | ADR-010 retention purge: PDFs **+ PII order-log rows + payloads**, daily scheduler + `POST /admin/purge` | ✅ done |
 | Per-line `mydata_document_type` (11.1 goods / 11.2 services) + VAT resolver | ✅ already in `@rigo/oxygen` payload mapper |
-| EU deploy artifacts (Dockerfiles, docker-compose, Caddyfile — orchestrator internal, only webhook+dashboard exposed) | ⏳ next |
-| Backups (Litestream for the WAL DBs + restic for pdf-store) + monitoring (Uptime Kuma, NEEDS_REVIEW digest) | ⏳ next |
+| EU deploy artifacts (Dockerfiles, docker-compose, Caddyfile — orchestrator internal, only webhook+dashboard exposed) | ✅ done (`deploy/`, ADR-012; topology verified) |
+| Backups (Litestream for the WAL DBs + restic for pdf-store) + monitoring (Uptime Kuma, NEEDS_REVIEW digest) | ✅ done (`deploy/`: litestream.yml, backup/restore/digest scripts) |
 | Pin the `[NEEDS LIVE KEY]` items via the contract tests | ⏳ needs sandbox keys |
 
 ## Phases (mirrors `rollout-checklist.md`)
@@ -50,8 +50,10 @@ the build status.
 0. **Parallel kickoff** — you start the AADE/Oxygen declarations + Shopify app + the one test order; I finish
    the buildable seams (deploy + backups). Gate: tests green; `/health/env` = mock; the test order's locker key
    + fulfillment assignment recorded in ADR-011.
-1. **EU deploy skeleton (still mock)** — Hetzner box, docker-compose, Caddy auto-HTTPS exposing only the HMAC
-   webhook + dashboard, purge + backup + monitoring wired.
+1. **EU deploy skeleton (still mock)** — ✅ **DONE** (`deploy/`, ADR-012): Dockerfiles (digest-pinned
+   node:24), docker-compose + Caddy (orchestrator internal, only webhook + dashboard exposed — verified),
+   Litestream WAL replication + restic + restore-validate, NEEDS_REVIEW digest, in-app retention purge.
+   Remaining for this phase: provision the actual Hetzner box + bucket (user action) and `docker compose up`.
 2–4. **BOX NOW stage → Oxygen sandbox → integrated sandbox end-to-end** — load creds, run the contract tests to
    pin the `[NEEDS LIVE KEY]` items, force each partial failure.
 5. **Production, one document first** — `RIGO_ENV=production` + `RIGO_CONFIRM_PRODUCTION=yes`; boot must read all

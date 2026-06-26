@@ -18,6 +18,7 @@ re-defining Money / the idempotency store / errors / the Order shape.
 | 009 | Email channel = nodemailer SMTP               | Accepted |
 | 010 | PII-to-DB redaction + PDF retention           | Accepted |
 | 011 | BOX NOW app = locker capture only; Rigo = sole writer | Accepted |
+| 012 | Single-VPS EU deployment topology              | Accepted |
 
 Why these exist: a multi-agent design review found the components had each invented their own Money,
 idempotency store, and error types — they would not have type-checked together, and two legal/financial

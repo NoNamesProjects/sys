@@ -10,6 +10,13 @@ Sandbox-only until every box below is checked. The system **refuses to boot in p
 - [ ] `POST /batches` with the sample CSV → all `DONE`; re-run → still `DONE`, **0** new vouchers.
 - [ ] Dashboard renders the batch, the 4-step pipeline, and the (empty) review queue; no customer PII in any response.
 
+## Stage 1b — EU deploy skeleton (built; still mock) — `deploy/` + ADR-012
+- [ ] Provision the EU VPS + object-storage bucket; DNS `dashboard.<domain>` + `hooks.<domain>` → the box.
+- [ ] `cp deploy/.env.example /opt/rigo/.env` (chmod 600); set `RIGO_DOMAIN`, `ACME_EMAIL`, secrets, S3/restic. Leave the production block commented.
+- [ ] `docker compose -f deploy/docker-compose.yml up -d --build` → `docker compose ps` shows the **orchestrator with no host port**; `https://dashboard.<domain>` serves; `hooks.<domain>/webhook/shopify` reaches the orchestrator, other paths → 404.
+- [ ] **`./deploy/restore-validate.sh` passes** (Litestream restore + `PRAGMA integrity_check` + restic check) — proves backups are restorable *before* go-live.
+- [ ] Host cron wired: `backup-pdfs.sh` (nightly + healthchecks ping) and `needs-review-digest.sh`.
+
 ## Stage 2 — BOX NOW stage
 - [ ] Obtain `OAUTH_CLIENT_ID` / `OAUTH_CLIENT_SECRET` / `API_URL` from `sales@boxnow.gr` (Stage).
 - [ ] Set `BOXNOW_*` + `MERCHANT_*` + `BOXNOW_ORIGIN_LOCATION_ID` in `.env`.
