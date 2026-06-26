@@ -21,10 +21,27 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface ListParams {
+  status?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export const orchestrator = {
   health: () => call<HealthEnv>('/health/env'),
-  listOrders: (status?: string) => call<{ orders: OrderProjection[] }>(`/orders${status ? `?status=${status}` : ''}`),
+  listOrders: (params: ListParams = {}) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v != null && v !== '') qs.set(k, String(v));
+    const s = qs.toString();
+    return call<{ orders: OrderProjection[]; total: number }>(`/orders${s ? `?${s}` : ''}`);
+  },
   getOrder: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}`),
+  /** Raw PDF Response, streamed by the dashboard proxy (the orchestrator is internal). */
+  getPdf: (n: string, kind: 'label' | 'receipt') =>
+    fetch(`${BASE}/orders/${encodeURIComponent(n)}/${kind}.pdf`, { headers: { 'x-rigo-secret': SECRET }, cache: 'no-store' }),
   dryRun: (csv: string) => call<{ valid: number; invalid: number; errors: unknown[]; previews: unknown[] }>('/batches/dry-run', { method: 'POST', body: JSON.stringify({ csv }) }),
   processBatch: (csv: string) => call<{ batchId: string; processed: number; invalid: number; orders: OrderProjection[] }>('/batches', { method: 'POST', body: JSON.stringify({ csv }) }),
   retry: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}/retry`, { method: 'POST' }),

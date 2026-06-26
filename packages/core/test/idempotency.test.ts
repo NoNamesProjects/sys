@@ -86,6 +86,16 @@ describe('IdempotencyStore (ADR-002)', () => {
     expect(stranded.map((s) => s.orderNumber)).toContain('1');
   });
 
+  it('searches by orderNumber substring and counts matches (History)', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1042', 'h');
+    store.ensureOrder('1043', 'h');
+    store.ensureOrder('2099', 'h');
+    expect(store.listOrders({ q: '104' }).map((o) => o.orderNumber).sort()).toEqual(['1042', '1043']);
+    expect(store.countOrders({ q: '104' })).toBe(2);
+    expect(store.countOrders({})).toBe(3);
+  });
+
   it('purgeOlderThan deletes terminal rows past the window but keeps IN_FLIGHT (ADR-010)', () => {
     let t = new Date('2026-06-01T10:00:00Z');
     const { store } = freshStore('sandbox', () => t);

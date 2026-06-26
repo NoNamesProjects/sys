@@ -57,7 +57,15 @@ const icons = {
   ),
 };
 
-export function Sidebar({ active, reviewCount, mode }: { active: 'panel' | 'upload' | 'review'; reviewCount: number; mode: 'sandbox' | 'production' }) {
+export function Sidebar({
+  active,
+  reviewCount,
+  mode,
+}: {
+  active: 'panel' | 'upload' | 'review' | 'history' | 'settings';
+  reviewCount: number;
+  mode: 'sandbox' | 'production';
+}) {
   const live = mode === 'production';
   return (
     <aside className="side">
@@ -80,8 +88,12 @@ export function Sidebar({ active, reviewCount, mode }: { active: 'panel' | 'uplo
         Ουρά ελέγχου
       </Nav>
       <div className="navsec">Αρχείο</div>
-      <Nav icon={icons.history}>Ιστορικό</Nav>
-      <Nav icon={icons.settings}>Ρυθμίσεις</Nav>
+      <Nav href="/history" active={active === 'history'} icon={icons.history}>
+        Ιστορικό
+      </Nav>
+      <Nav href="/settings" active={active === 'settings'} icon={icons.settings}>
+        Ρυθμίσεις
+      </Nav>
     </aside>
   );
 }

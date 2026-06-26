@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { HealthEnv, OrderProjection, PipelineStep } from '../lib/types';
 
 export function EnvBar({ health }: { health: HealthEnv }) {
@@ -91,7 +92,7 @@ export function SummaryChips({ orders }: { orders: OrderProjection[] }) {
   );
 }
 
-export function OrderTable({ orders }: { orders: OrderProjection[] }) {
+export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; linkBase?: string }) {
   return (
     <div className="card">
       <div className="othead">
@@ -105,7 +106,9 @@ export function OrderTable({ orders }: { orders: OrderProjection[] }) {
         const flag = o.status === 'NEEDS_REVIEW' || o.status === 'FAILED';
         return (
           <div key={o.orderNumber} className={`orow${flag ? ' flag' : ''}${i === orders.length - 1 ? ' last' : ''}`}>
-            <div className="oid mono">#{o.orderNumber}</div>
+            <div className="oid mono">
+              {linkBase ? <Link href={`${linkBase}/${encodeURIComponent(o.orderNumber)}`}>#{o.orderNumber}</Link> : <>#{o.orderNumber}</>}
+            </div>
             <div className="ocust mono" style={{ fontSize: 12.5 }}>
               {o.voucher ?? '—'}
               {o.mark ? <span style={{ color: 'var(--mut)' }}> · {o.mark}</span> : null}

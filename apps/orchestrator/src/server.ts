@@ -92,13 +92,16 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
 
   // ── query projections (PII-masked) ──
   app.get('/orders', async (req) => {
-    const q = req.query as { status?: string; limit?: string; offset?: string };
-    const records = ctx.store.listOrders({
-      ...(q.status ? { status: q.status as OrderStatus } : {}),
-      ...(q.limit ? { limit: Number(q.limit) } : {}),
-      ...(q.offset ? { offset: Number(q.offset) } : {}),
-    });
-    return { orders: records.map(toProjection) };
+    const query = req.query as { status?: string; q?: string; from?: string; to?: string; limit?: string; offset?: string };
+    const filter = {
+      ...(query.status ? { status: query.status as OrderStatus } : {}),
+      ...(query.q ? { q: query.q } : {}),
+      ...(query.from ? { from: query.from } : {}),
+      ...(query.to ? { to: query.to } : {}),
+      ...(query.limit ? { limit: Number(query.limit) } : {}),
+      ...(query.offset ? { offset: Number(query.offset) } : {}),
+    };
+    return { orders: ctx.store.listOrders(filter).map(toProjection), total: ctx.store.countOrders(filter) };
   });
 
   app.get('/orders/:n', async (req, reply) => {

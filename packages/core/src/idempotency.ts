@@ -26,6 +26,15 @@ import type { RigoEnv } from './config.js';
 
 export type BeginResult = 'CLAIMED' | 'ALREADY_DONE' | 'IN_FLIGHT' | 'UNCERTAIN';
 
+export interface ListFilter {
+  status?: OrderStatus;
+  q?: string; // orderNumber substring
+  from?: string; // updatedAt ISO lower bound
+  to?: string; // updatedAt ISO upper bound
+  limit?: number;
+  offset?: number;
+}
+
 export interface OrderRecord {
   orderNumber: string;
   env: RigoEnv;
@@ -249,16 +258,44 @@ export class IdempotencyStore {
     return rows.map((r) => this.rowToRecord(r));
   }
 
-  /** Query projection for the dashboard (env-scoped). */
-  listOrders(filter: { status?: OrderStatus; limit?: number; offset?: number } = {}): OrderRecord[] {
+  private buildWhere(f: ListFilter): { clause: string; params: unknown[] } {
+    const parts = ['env = ?'];
+    const params: unknown[] = [this.env];
+    if (f.status) {
+      parts.push('status = ?');
+      params.push(f.status);
+    }
+    if (f.q) {
+      parts.push('order_number LIKE ?');
+      params.push(`%${f.q}%`);
+    }
+    if (f.from) {
+      parts.push('updated_at >= ?');
+      params.push(f.from);
+    }
+    if (f.to) {
+      parts.push('updated_at <= ?');
+      params.push(f.to);
+    }
+    return { clause: parts.join(' AND '), params };
+  }
+
+  /** Query projection for the dashboard (env-scoped). Supports orderNumber search + a date range. */
+  listOrders(filter: ListFilter = {}): OrderRecord[] {
     const limit = Math.min(filter.limit ?? 100, 500);
     const offset = filter.offset ?? 0;
-    const where = filter.status ? 'env = ? AND status = ?' : 'env = ?';
-    const params = filter.status ? [this.env, filter.status, limit, offset] : [this.env, limit, offset];
+    const { clause, params } = this.buildWhere(filter);
     const rows = this.db
-      .prepare(`SELECT * FROM order_idempotency WHERE ${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
-      .all(...params) as unknown as RawRow[];
+      .prepare(`SELECT * FROM order_idempotency WHERE ${clause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
+      .all(...params, limit, offset) as unknown as RawRow[];
     return rows.map((r) => this.rowToRecord(r));
+  }
+
+  /** Total rows matching a filter (for pagination). */
+  countOrders(filter: ListFilter = {}): number {
+    const { clause, params } = this.buildWhere(filter);
+    const row = this.db.prepare(`SELECT COUNT(*) AS c FROM order_idempotency WHERE ${clause}`).get(...params) as unknown as { c: number };
+    return Number(row.c);
   }
 
   /**
