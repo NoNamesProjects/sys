@@ -4,7 +4,7 @@ import { isRigoError, safeParseOrder, parseAnyOrdersCsv, describeEnv, type Order
 import { processOrder, type ProcessDeps } from './process-order.js';
 import { toProjection } from './projection.js';
 import { verifyShopifyHmac, mapShopifyOrder, shopifyOrderGid, lockerCandidateFields } from './shopify.js';
-import { purgeExpired, type OrchestratorContext } from './context.js';
+import { purgeExpired, getEffectiveSettings, type OrchestratorContext } from './context.js';
 
 function constantTimeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
@@ -58,13 +58,49 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
 
   // ── health ──
   app.get('/healthz', async () => ({ ok: true, env: ctx.core.env }));
-  app.get('/health/env', async () => ({
-    ok: true,
-    env: ctx.core.env,
-    description: describeEnv(ctx.core),
-    mode: ctx.mode,
-    credentials: { boxnow: ctx.mode.boxnow === 'live', oxygen: ctx.mode.oxygen === 'live', email: ctx.mode.email === 'live' },
-  }));
+  app.get('/health/env', async () => {
+    const eff = getEffectiveSettings(ctx);
+    return {
+      ok: true,
+      env: ctx.core.env,
+      description: describeEnv(ctx.core),
+      mode: ctx.mode,
+      credentials: { boxnow: ctx.mode.boxnow === 'live', oxygen: ctx.mode.oxygen === 'live', email: ctx.mode.email === 'live' },
+      pdfRetentionDays: eff.pdfRetentionDays,
+      shopify: { configured: Boolean(ctx.shopify), lockerKeyConfigured: eff.shopifyLockerKeys.length > 0, notifyCustomer: eff.shopifyNotifyCustomer },
+    };
+  });
+
+  // ── settings (read effective; PUT edits non-secret operational overrides, audited) ──
+  function settingsView() {
+    const eff = getEffectiveSettings(ctx);
+    const stored = repo.getSettings();
+    return {
+      effective: { pdfRetentionDays: eff.pdfRetentionDays, shopifyLockerKey: eff.shopifyLockerKeys[0] ?? '', shopifyNotifyCustomer: eff.shopifyNotifyCustomer },
+      overridden: { pdfRetentionDays: 'pdfRetentionDays' in stored, shopifyLockerKey: 'shopifyLockerKey' in stored, shopifyNotifyCustomer: 'shopifyNotifyCustomer' in stored },
+    };
+  }
+  app.get('/settings', async () => settingsView());
+  app.put('/settings', async (req, reply) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const patch: Record<string, string> = {};
+    if (body.pdfRetentionDays != null) {
+      const d = Number(body.pdfRetentionDays);
+      if (!Number.isFinite(d) || d < 0 || d > 3650) {
+        return reply.code(422).send({ ok: false, error: { code: 'RIGO_VALIDATION', message: 'pdfRetentionDays must be 0–3650', retryable: false } });
+      }
+      patch.pdfRetentionDays = String(Math.trunc(d));
+    }
+    if (typeof body.shopifyLockerKey === 'string') patch.shopifyLockerKey = body.shopifyLockerKey.trim();
+    if (typeof body.shopifyNotifyCustomer === 'boolean') patch.shopifyNotifyCustomer = String(body.shopifyNotifyCustomer);
+    if (Object.keys(patch).length === 0) {
+      return reply.code(422).send({ ok: false, error: { code: 'RIGO_VALIDATION', message: 'no editable settings in patch', retryable: false } });
+    }
+    const ts = now().toISOString();
+    repo.setSettings(patch, ts);
+    repo.audit('settings.update', JSON.stringify(Object.keys(patch)), ts);
+    return { ok: true, ...settingsView() };
+  });
 
   // ── process a single order (n8n per-row, and the building block for batches) ──
   async function processAndStore(order: Order, batchId: string | null) {
@@ -186,9 +222,10 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
     // Helps the operator find the store-specific locker key from a real order (ADR / Phase-0).
     ctx.logger.debug({ candidates: lockerCandidateFields(req.body) }, 'shopify locker candidate fields');
     const gid = shopifyOrderGid(req.body);
+    const eff = getEffectiveSettings(ctx);
     let order: Order;
     try {
-      order = mapShopifyOrder(req.body, ctx.shopifyMapConfig);
+      order = mapShopifyOrder(req.body, { lockerKeys: eff.shopifyLockerKeys, afmKeys: eff.shopifyAfmKeys });
     } catch (err) {
       // Acknowledge so Shopify doesn't retry a permanently-unmappable order; log for review.
       ctx.logger.warn({ err: isRigoError(err) ? err.code : 'map-error' }, 'shopify order could not be mapped');
@@ -201,7 +238,7 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
         const projection = await processAndStore(order, null);
         // Write the BOX NOW voucher back to Shopify as a fulfillment + tracking (token-gated).
         if (projection.status === 'DONE' && ctx.shopify && gid && projection.voucher) {
-          const r = await ctx.shopify.createFulfillment(gid, { number: projection.voucher, url: projection.trackingUrl ?? '', notifyCustomer: ctx.shopifyNotifyCustomer });
+          const r = await ctx.shopify.createFulfillment(gid, { number: projection.voucher, url: projection.trackingUrl ?? '', notifyCustomer: eff.shopifyNotifyCustomer });
           ctx.logger.info({ orderNumber: order.orderNumber, fulfillmentId: r.fulfillmentId, skipped: r.skipped }, 'shopify fulfillment written');
         }
       } catch (err) {

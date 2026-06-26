@@ -33,4 +33,11 @@ export interface HealthEnv {
   description: string;
   mode: { boxnow: 'live' | 'mock'; oxygen: 'live' | 'mock'; email: 'live' | 'mock' };
   credentials: { boxnow: boolean; oxygen: boolean; email: boolean };
+  pdfRetentionDays?: number;
+  shopify?: { configured: boolean; lockerKeyConfigured: boolean; notifyCustomer: boolean };
+}
+
+export interface SettingsResponse {
+  effective: { pdfRetentionDays: number; shopifyLockerKey: string; shopifyNotifyCustomer: boolean };
+  overridden: { pdfRetentionDays: boolean; shopifyLockerKey: boolean; shopifyNotifyCustomer: boolean };
 }

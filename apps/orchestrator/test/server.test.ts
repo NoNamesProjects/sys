@@ -108,6 +108,25 @@ describe('orchestrator HTTP', () => {
     expect(r.json().status).toBe('DONE');
   });
 
+  it('GET /settings returns effective config; PUT edits it (audited) and takes effect', async () => {
+    const g = await app.inject({ method: 'GET', url: '/settings', headers: auth });
+    expect(g.statusCode).toBe(200);
+    expect(g.json().effective).toHaveProperty('pdfRetentionDays');
+    const p = await app.inject({ method: 'PUT', url: '/settings', headers: auth, payload: { pdfRetentionDays: 45, shopifyNotifyCustomer: true } });
+    expect(p.statusCode).toBe(200);
+    expect(p.json().effective.pdfRetentionDays).toBe(45);
+    expect(p.json().effective.shopifyNotifyCustomer).toBe(true);
+    expect(p.json().overridden.pdfRetentionDays).toBe(true);
+    // /health/env reflects the override
+    const h = await app.inject({ method: 'GET', url: '/health/env', headers: auth });
+    expect(h.json().pdfRetentionDays).toBe(45);
+  });
+
+  it('PUT /settings rejects an out-of-range retention', async () => {
+    const r = await app.inject({ method: 'PUT', url: '/settings', headers: auth, payload: { pdfRetentionDays: -5 } });
+    expect(r.statusCode).toBe(422);
+  });
+
   it('POST /admin/purge runs the retention purge and returns counts (ADR-010)', async () => {
     const r = await app.inject({ method: 'POST', url: '/admin/purge', headers: auth });
     expect(r.statusCode).toBe(200);

@@ -1,5 +1,5 @@
 import 'server-only';
-import type { HealthEnv, OrderProjection } from './types';
+import type { HealthEnv, OrderProjection, SettingsResponse } from './types';
 
 /**
  * Server-only client for the orchestrator. The X-Rigo-Secret + ORCHESTRATOR_URL never reach the
@@ -46,4 +46,6 @@ export const orchestrator = {
   processBatch: (csv: string) => call<{ batchId: string; processed: number; invalid: number; orders: OrderProjection[] }>('/batches', { method: 'POST', body: JSON.stringify({ csv }) }),
   retry: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}/retry`, { method: 'POST' }),
   resendEmail: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}/resend-email`, { method: 'POST' }),
+  getSettings: () => call<SettingsResponse>('/settings'),
+  putSettings: (patch: Record<string, unknown>) => call<SettingsResponse & { ok: boolean }>('/settings', { method: 'PUT', body: JSON.stringify(patch) }),
 };

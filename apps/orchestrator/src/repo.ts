@@ -30,7 +30,36 @@ export class OrderRepo {
         total       INTEGER NOT NULL,
         created_at  TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS settings (
+        key        TEXT PRIMARY KEY,
+        value      TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS audit_log (
+        id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        at     TEXT NOT NULL,
+        action TEXT NOT NULL,
+        detail TEXT
+      );
     `);
+  }
+
+  /** Non-secret operational overrides (env-namespaced). Empty ⇒ effective = env defaults. */
+  getSettings(): Record<string, string> {
+    const rows = this.db.prepare('SELECT key, value FROM settings').all() as Array<{ key: string; value: string }>;
+    const out: Record<string, string> = {};
+    for (const r of rows) out[r.key] = r.value;
+    return out;
+  }
+
+  setSettings(patch: Record<string, string>, now: string): void {
+    const stmt = this.db.prepare('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at');
+    for (const [k, v] of Object.entries(patch)) stmt.run(k, v, now);
+  }
+
+  /** Append-only audit of state-changing operator actions (ADR-010). */
+  audit(action: string, detail: string, now: string): void {
+    this.db.prepare('INSERT INTO audit_log (at, action, detail) VALUES (?, ?, ?)').run(now, action, detail);
   }
 
   savePayload(order: Order, batchId: string | null, now: string): void {

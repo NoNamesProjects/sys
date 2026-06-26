@@ -25,9 +25,30 @@ export interface OrchestratorContext {
   mode: { boxnow: 'live' | 'mock'; oxygen: 'live' | 'mock'; email: 'live' | 'mock' };
 }
 
+/** Editable non-secret operational settings (DB override → env default). */
+export interface EffectiveSettings {
+  pdfRetentionDays: number;
+  shopifyLockerKeys: string[];
+  shopifyAfmKeys: string[];
+  shopifyNotifyCustomer: boolean;
+}
+
+/** Merge stored overrides over the env-derived defaults. Read at use-time so edits take effect live. */
+export function getEffectiveSettings(ctx: OrchestratorContext): EffectiveSettings {
+  const s = ctx.repo.getSettings();
+  const lockerKey = s.shopifyLockerKey?.trim();
+  const has = (k: string) => s[k] != null && s[k] !== '';
+  return {
+    pdfRetentionDays: has('pdfRetentionDays') ? Number(s.pdfRetentionDays) : ctx.core.pdfRetentionDays,
+    shopifyLockerKeys: lockerKey ? [lockerKey] : ctx.shopifyMapConfig.lockerKeys,
+    shopifyAfmKeys: ctx.shopifyMapConfig.afmKeys,
+    shopifyNotifyCustomer: has('shopifyNotifyCustomer') ? s.shopifyNotifyCustomer === 'true' : ctx.shopifyNotifyCustomer,
+  };
+}
+
 /** ADR-010 retention purge: drop expired PDFs, order-log rows, and order payloads (all PII-bearing). */
 export function purgeExpired(ctx: OrchestratorContext, ref: Date = new Date()): { pdfs: number; orders: number; payloads: number } {
-  const days = ctx.core.pdfRetentionDays;
+  const days = getEffectiveSettings(ctx).pdfRetentionDays;
   const pdfs = ctx.pdfStore.purge(days, ref);
   const orders = ctx.store.purgeOlderThan(days, ref);
   const payloads = ctx.repo.purgeOlderThan(days, ref);
