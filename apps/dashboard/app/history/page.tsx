@@ -3,7 +3,7 @@ import { requireOperator } from '@/lib/auth';
 import { orchestrator } from '@/lib/orchestrator';
 import { Sidebar } from '@/components/Sidebar';
 import { EnvBar, OrderTable } from '@/components/ui';
-import { HistoryFilters } from '@/components/HistoryFilters';
+import { OrderFilters } from '@/components/OrderFilters';
 import type { HealthEnv, OrderProjection } from '@/lib/types';
 
 const PAGE_SIZE = 20;
@@ -47,7 +47,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               <div className="psub">{total} παραγγελίες</div>
             </div>
           </div>
-          <HistoryFilters />
+          <OrderFilters basePath="/history" showDate />
           {error ? (
             <div className="empty">
               <div className="echeck" style={{ background: 'var(--terra-bg)', color: 'var(--terra)' }}>!</div>

@@ -1,6 +1,14 @@
 import Link from 'next/link';
 import type { HealthEnv, OrderProjection, PipelineStep } from '../lib/types';
 
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
 export function EnvBar({ health }: { health: HealthEnv }) {
   const live = health.env === 'production';
   return (
@@ -98,7 +106,7 @@ export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; li
       <div className="othead">
         <div>Παραγγελία</div>
         <div>Voucher / MARK</div>
-        <div style={{ textAlign: 'right' }}>—</div>
+        <div>Ημερομηνία</div>
         <div style={{ textAlign: 'center' }}>Ροή επεξεργασίας</div>
         <div>Κατάσταση</div>
       </div>
@@ -113,7 +121,7 @@ export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; li
               {o.voucher ?? '—'}
               {o.mark ? <span style={{ color: 'var(--mut)' }}> · {o.mark}</span> : null}
             </div>
-            <div />
+            <div className="mono" style={{ fontSize: 12.5, color: 'var(--mut)' }}>{formatDate(o.createdAt)}</div>
             <Pipeline steps={o.pipeline} />
             <div>
               <StatusBadge status={o.status} label={o.statusLabel} />

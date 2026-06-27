@@ -24,6 +24,7 @@ export interface OrderProjection {
   mark: string | null;
   qrUrl: string | null;
   iviewUrl: string | null;
+  createdAt: string;
   updatedAt: string;
   review?: ReviewInfo;
 }

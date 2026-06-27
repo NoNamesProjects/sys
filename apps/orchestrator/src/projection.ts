@@ -23,6 +23,7 @@ export interface OrderProjection {
   mark: string | null;
   qrUrl: string | null;
   iviewUrl: string | null;
+  createdAt: string;
   updatedAt: string;
   review?: { reason: string; calm: string; step: string; action: RecoveryAction };
 }
@@ -100,6 +101,7 @@ export function toProjection(record: OrderRecord): OrderProjection {
     mark: (ox.mark as string) ?? null,
     qrUrl: (ox.qrUrl as string) ?? null,
     iviewUrl: (ox.iviewUrl as string) ?? null,
+    createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     ...(review ? { review } : {}),
   };

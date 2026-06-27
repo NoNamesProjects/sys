@@ -269,13 +269,15 @@ export class IdempotencyStore {
       parts.push('order_number LIKE ?');
       params.push(`%${f.q}%`);
     }
+    // Date range = the order date (created_at). A date-only `to` is extended to end-of-day so the
+    // whole day is inclusive.
     if (f.from) {
-      parts.push('updated_at >= ?');
+      parts.push('created_at >= ?');
       params.push(f.from);
     }
     if (f.to) {
-      parts.push('updated_at <= ?');
-      params.push(f.to);
+      parts.push('created_at <= ?');
+      params.push(/^\d{4}-\d{2}-\d{2}$/.test(f.to) ? `${f.to}T23:59:59.999Z` : f.to);
     }
     return { clause: parts.join(' AND '), params };
   }

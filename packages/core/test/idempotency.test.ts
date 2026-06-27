@@ -96,6 +96,17 @@ describe('IdempotencyStore (ADR-002)', () => {
     expect(store.countOrders({})).toBe(3);
   });
 
+  it('filters by created_at date range (order date), end-of-day inclusive', () => {
+    let t = new Date('2026-06-20T10:00:00Z');
+    const { store } = freshStore('sandbox', () => t);
+    store.ensureOrder('a', 'h'); // created 2026-06-20
+    t = new Date('2026-06-25T14:00:00Z');
+    store.ensureOrder('b', 'h'); // created 2026-06-25
+    expect(store.listOrders({ from: '2026-06-24', to: '2026-06-26' }).map((o) => o.orderNumber)).toEqual(['b']);
+    expect(store.countOrders({ to: '2026-06-21' })).toBe(1); // only 'a' (06-25 excluded)
+    expect(store.countOrders({ from: '2026-06-20' })).toBe(2);
+  });
+
   it('purgeOlderThan deletes terminal rows past the window but keeps IN_FLIGHT (ADR-010)', () => {
     let t = new Date('2026-06-01T10:00:00Z');
     const { store } = freshStore('sandbox', () => t);
