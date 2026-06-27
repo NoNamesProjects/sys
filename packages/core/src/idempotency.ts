@@ -258,16 +258,25 @@ export class IdempotencyStore {
     return rows.map((r) => this.rowToRecord(r));
   }
 
-  private buildWhere(f: ListFilter): { clause: string; params: unknown[] } {
+  private buildWhere(f: ListFilter): { clause: string; params: (string | number)[] } {
     const parts = ['env = ?'];
-    const params: unknown[] = [this.env];
+    const params: (string | number)[] = [this.env];
     if (f.status) {
-      parts.push('status = ?');
-      params.push(f.status);
+      // Accept a comma-separated set (e.g. the "needs attention" quick filter) → status IN (...).
+      const statuses = f.status.split(',').map((s) => s.trim()).filter(Boolean);
+      if (statuses.length === 1) {
+        parts.push('status = ?');
+        params.push(statuses[0]!);
+      } else if (statuses.length > 1) {
+        parts.push(`status IN (${statuses.map(() => '?').join(',')})`);
+        params.push(...statuses);
+      }
     }
     if (f.q) {
-      parts.push('order_number LIKE ?');
-      params.push(`%${f.q}%`);
+      // Unified search: order number, OR the BOX NOW voucher / myDATA MARK stored in the result JSON.
+      parts.push('(order_number LIKE ? OR boxnow_result LIKE ? OR oxygen_result LIKE ?)');
+      const like = `%${f.q}%`;
+      params.push(like, like, like);
     }
     // Date range = the order date (created_at). A date-only `to` is extended to end-of-day so the
     // whole day is inclusive.

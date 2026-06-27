@@ -1,4 +1,4 @@
-import { STATUS_CHIPS, PIPELINE_LABELS, type OrderRecord, type OrderStatus, type SubStepState } from '@rigo/core';
+import { STATUS_CHIPS, PIPELINE_LABELS, computeOrderTotals, type Order, type OrderRecord, type OrderStatus, type SubStepState } from '@rigo/core';
 
 /**
  * PII-masked order projection for the dashboard (ADR-006/010). The idempotency store never held
@@ -104,5 +104,122 @@ export function toProjection(record: OrderRecord): OrderProjection {
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     ...(review ? { review } : {}),
+  };
+}
+
+/**
+ * Operator-only detail projection (ADR-006/010). Unlike toProjection, this DOES expose the
+ * customer PII + line items + money for the single-order operator view; it is only ever returned
+ * by the secret-gated GET /orders/:n/detail and must never be logged. Money fields are
+ * decimal-exact strings via computeOrderTotals (e.g. "87.00"); the dashboard formats for display.
+ * When the stored payload was GDPR-purged, `order` is null ⇒ payloadAvailable:false and every
+ * PII/derived field is null/empty.
+ */
+export interface ClientAddress {
+  line1?: string;
+  number?: string;
+  city?: string;
+  postalCode?: string;
+}
+export interface ClientCustomer {
+  name: string;
+  email: string;
+  phone: string;
+  vatNumber: string | null;
+  countryCode: string;
+  address: ClientAddress | null;
+}
+export interface ClientLine {
+  description: string;
+  sku: string | null;
+  quantity: string;
+  unitNetValue: string;
+  vatCategory: string;
+  net: string; // computeOrderTotals(order).lines[i].net.toFixed2()
+}
+export interface ClientShipping {
+  lockerId: string | null;
+  paymentMode: 'prepaid' | 'cod';
+  codAmount: string | null;
+  compartmentSize: number;
+  parcelWeight: number;
+}
+export interface ClientTotals {
+  net: string;
+  vat: string;
+  gross: string;
+  currency: string;
+}
+export interface OrderDetailProjection extends OrderProjection {
+  payloadAvailable: boolean; // false when the order's stored payload was GDPR-purged
+  customer: ClientCustomer | null; // null when payloadAvailable === false
+  isInvoice: boolean;
+  issueDate: string | null;
+  paymentMethod: string | null;
+  paymentStatus: string | null;
+  lines: ClientLine[]; // [] when payload purged
+  totals: ClientTotals | null; // null when payload purged
+  shipping: ClientShipping | null; // null when payload purged
+  notes: string | null;
+}
+
+export function toDetailProjection(record: OrderRecord, order: Order | null): OrderDetailProjection {
+  const base = toProjection(record);
+  if (!order) {
+    return {
+      ...base,
+      payloadAvailable: false,
+      customer: null,
+      isInvoice: false,
+      issueDate: null,
+      paymentMethod: null,
+      paymentStatus: null,
+      lines: [],
+      totals: null,
+      shipping: null,
+      notes: null,
+    };
+  }
+
+  const totals = computeOrderTotals(order);
+  const lines: ClientLine[] = order.lines.map((l, i) => ({
+    description: l.description,
+    sku: l.sku ?? null,
+    quantity: l.quantity,
+    unitNetValue: l.unitNetValue,
+    vatCategory: l.vatCategory,
+    net: totals.lines[i]!.net.toFixed2(),
+  }));
+
+  const addr = order.customer.address;
+  const customer: ClientCustomer = {
+    name: order.customer.name,
+    email: order.customer.email,
+    phone: order.customer.phone,
+    vatNumber: order.customer.vatNumber ?? null,
+    countryCode: order.customer.countryCode,
+    address: addr ? { ...addr } : null,
+  };
+
+  const shipping: ClientShipping = {
+    lockerId: order.shipping.lockerId ?? null,
+    paymentMode: order.shipping.paymentMode,
+    codAmount: order.shipping.codAmount ?? null,
+    compartmentSize: order.shipping.compartmentSize,
+    parcelWeight: order.shipping.parcelWeight,
+  };
+
+  return {
+    ...base,
+    payloadAvailable: true,
+    customer,
+    isInvoice: order.isInvoice,
+    issueDate: order.issueDate ?? null,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    lines,
+    totals: { net: totals.net.toFixed2(), vat: totals.vat.toFixed2(), gross: totals.gross.toFixed2(), currency: 'EUR' },
+    shipping,
+    notes: order.notes ?? null,
   };
 }

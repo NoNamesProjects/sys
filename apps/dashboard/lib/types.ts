@@ -29,6 +29,60 @@ export interface OrderProjection {
   review?: ReviewInfo;
 }
 
+/**
+ * Operator-only single-order detail. Mirrors @rigo/orchestrator OrderDetailProjection exactly.
+ * Money fields are decimal strings like "87.00" (the dashboard formats them, e.g. "87,00 €").
+ * payloadAvailable is false when the stored payload was GDPR-purged ⇒ customer/totals/shipping
+ * null and lines [].
+ */
+export interface ClientAddress {
+  line1?: string;
+  number?: string;
+  city?: string;
+  postalCode?: string;
+}
+export interface ClientCustomer {
+  name: string;
+  email: string;
+  phone: string;
+  vatNumber: string | null;
+  countryCode: string;
+  address: ClientAddress | null;
+}
+export interface ClientLine {
+  description: string;
+  sku: string | null;
+  quantity: string;
+  unitNetValue: string;
+  vatCategory: string;
+  net: string;
+}
+export interface ClientShipping {
+  lockerId: string | null;
+  paymentMode: 'prepaid' | 'cod';
+  codAmount: string | null;
+  compartmentSize: number;
+  parcelWeight: number;
+}
+export interface ClientTotals {
+  net: string;
+  vat: string;
+  gross: string;
+  currency: string;
+}
+export interface OrderDetailProjection extends OrderProjection {
+  payloadAvailable: boolean;
+  customer: ClientCustomer | null;
+  isInvoice: boolean;
+  issueDate: string | null;
+  paymentMethod: string | null;
+  paymentStatus: string | null;
+  lines: ClientLine[];
+  totals: ClientTotals | null;
+  shipping: ClientShipping | null;
+  notes: string | null;
+}
+
 export interface HealthEnv {
   env: 'sandbox' | 'production';
   description: string;

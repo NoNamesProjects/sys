@@ -1,0 +1,89 @@
+/* ==========================================================================
+   benefits.css — trust strip under the hero.
+   Scoped under .mt-root; every class starts with "mt-". Uses only the
+   shared design tokens (var(--mt-...)) and primitives. Subtle, no shadows.
+   ========================================================================== */
+
+/* Band: paper2 surface with hairlines top & bottom to seat it cleanly. */
+.mt-root .mt-benefits {
+  background: var(--mt-paper2);
+  border-top: 1px solid var(--mt-line2);
+  border-bottom: 1px solid var(--mt-line2);
+  padding-block: 28px;
+}
+
+/* Responsive grid: 3 cols -> 2 -> 1. */
+.mt-root .mt-benefits__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 24px;
+}
+
+/* One benefit: icon (in a soft circle) beside a stacked title + line. */
+.mt-root .mt-benefit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Soft circle holding the 24px ink icon. */
+.mt-root .mt-benefit__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--mt-paper);
+  border: 1px solid var(--mt-line2);
+  color: var(--mt-ink);
+}
+
+.mt-root .mt-benefit__text {
+  min-width: 0;
+}
+
+.mt-root .mt-benefit__title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--mt-ink);
+}
+
+.mt-root .mt-benefit__line {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mt-mut);
+}
+
+/* --- Tablet: 3 -> 2 columns. The 3rd item (odd one out) spans + centers. */
+@media (max-width: 860px) {
+  .mt-root .mt-benefits__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mt-root .mt-benefit:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+/* --- Mobile: 2 -> 1 column. Items left-aligned, full width. */
+@media (max-width: 560px) {
+  .mt-root .mt-benefits {
+    padding-block: 22px;
+  }
+
+  .mt-root .mt-benefits__grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .mt-root .mt-benefit:last-child:nth-child(odd) {
+    grid-column: auto;
+    justify-content: flex-start;
+  }
+}

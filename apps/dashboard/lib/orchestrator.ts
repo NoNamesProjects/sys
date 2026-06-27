@@ -1,5 +1,5 @@
 import 'server-only';
-import type { HealthEnv, OrderProjection, SettingsResponse } from './types';
+import type { HealthEnv, OrderDetailProjection, OrderProjection, SettingsResponse } from './types';
 
 /**
  * Server-only client for the orchestrator. The X-Rigo-Secret + ORCHESTRATOR_URL never reach the
@@ -39,6 +39,9 @@ export const orchestrator = {
     return call<{ orders: OrderProjection[]; total: number }>(`/orders${s ? `?${s}` : ''}`);
   },
   getOrder: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}`),
+  /** Operator-only single-order detail (PII + lines + money). Secret-gated, server-only. */
+  getOrderDetail: (n: string) => call<OrderDetailProjection>(`/orders/${encodeURIComponent(n)}/detail`),
+  reprocess: (n: string) => call<OrderProjection>(`/orders/${encodeURIComponent(n)}/process`, { method: 'POST' }),
   /** Raw PDF Response, streamed by the dashboard proxy (the orchestrator is internal). */
   getPdf: (n: string, kind: 'label' | 'receipt') =>
     fetch(`${BASE}/orders/${encodeURIComponent(n)}/${kind}.pdf`, { headers: { 'x-rigo-secret': SECRET }, cache: 'no-store' }),

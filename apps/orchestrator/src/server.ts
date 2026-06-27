@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { isRigoError, safeParseOrder, parseAnyOrdersCsv, describeEnv, type Order, type OrderStatus } from '@rigo/core';
 import { processOrder, type ProcessDeps } from './process-order.js';
-import { toProjection } from './projection.js';
+import { toProjection, toDetailProjection } from './projection.js';
 import { verifyShopifyHmac, mapShopifyOrder, shopifyOrderGid, lockerCandidateFields } from './shopify.js';
 import { purgeExpired, getEffectiveSettings, type OrchestratorContext } from './context.js';
 
@@ -144,6 +144,21 @@ export function buildServer(ctx: OrchestratorContext, opts: BuildServerOptions =
     const rec = ctx.store.getOrder((req.params as { n: string }).n);
     if (!rec) return reply.code(404).send({ ok: false, error: { code: 'RIGO_NOT_FOUND', message: 'order not found', retryable: false } });
     return toProjection(rec);
+  });
+
+  // ── operator-only single-order detail (PII + lines + money; secret-gated, never logged) ──
+  app.get('/orders/:n/detail', async (req, reply) => {
+    const n = (req.params as { n: string }).n;
+    const rec = ctx.store.getOrder(n);
+    if (!rec) return reply.code(404).send({ ok: false, error: { code: 'RIGO_NOT_FOUND', message: 'order not found', retryable: false } });
+    // A purged/corrupt payload must not 500 — degrade to payloadAvailable:false.
+    let order: Order | null = null;
+    try {
+      order = repo.getPayload(n);
+    } catch {
+      order = null;
+    }
+    return toDetailProjection(rec, order);
   });
 
   for (const kind of ['label', 'receipt'] as const) {

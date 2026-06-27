@@ -1,0 +1,189 @@
+/* ==========================================================================
+   product.css — styling for the ProductGrid ("Δημοφιλή προϊόντα") section.
+   Scoped under .mt-root; uses only mt- classes + shared tokens/primitives.
+   ========================================================================== */
+
+.mt-prod {
+  padding-block: 56px;
+  background: var(--mt-paper);
+}
+
+/* --- Header row: H2 left, muted "Δες όλα →" link right ------------------- */
+.mt-prod__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.mt-prod__title {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--mt-ink);
+}
+
+.mt-prod__all {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mt-mut);
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.mt-prod__all:hover {
+  color: var(--mt-ink);
+}
+
+/* --- Responsive grid: 4 -> 2 -> 1 --------------------------------------- */
+.mt-prod__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .mt-prod__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .mt-prod__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Card --------------------------------------------------------------- */
+.mt-prod__card {
+  display: flex;
+  flex-direction: column;
+  background: var(--mt-paper);
+  border: 1px solid var(--mt-line2);
+  border-radius: var(--mt-radius-lg);
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.mt-prod__card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--mt-shadow);
+  border-color: var(--mt-line);
+}
+
+/* --- Media area: square photo slot + sale badge ------------------------- */
+.mt-prod__media {
+  position: relative;
+}
+
+/* Make the shared .mt-slot a square, edge-to-edge image area. */
+.mt-prod__slot {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  padding: 16px;
+}
+
+.mt-prod__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  box-shadow: var(--mt-shadow-sm);
+}
+
+/* --- Card body ---------------------------------------------------------- */
+.mt-prod__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.mt-prod__name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mt-ink2);
+
+  /* Clamp to 2 lines, reserving height so cards stay aligned. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.35em * 2);
+}
+
+/* Price row: bold sale price + struck-through compareAt ------------------ */
+.mt-prod__prices {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mt-prod__price {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--mt-ink);
+}
+
+.mt-prod__was {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mt-mut);
+  text-decoration: line-through;
+}
+
+/* Full-width, slightly smaller "Προσθήκη" button ------------------------- */
+.mt-prod__add {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 18px;
+  font-size: 14px;
+}
+
+/* --- Toast (aria-live region) ------------------------------------------- */
+.mt-prod__live {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+}
+
+.mt-prod__toast {
+  display: inline-flex;
+  align-items: center;
+  background: var(--mt-ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: var(--mt-radius);
+  box-shadow: var(--mt-shadow);
+  animation: mt-prod-toast-in 0.18s ease both;
+}
+
+@keyframes mt-prod-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-prod__toast {
+    animation: none;
+  }
+}

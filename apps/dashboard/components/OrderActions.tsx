@@ -8,7 +8,7 @@ export function OrderActions({ orderNumber, status }: { orderNumber: string; sta
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState<string | null>(null);
 
-  async function run(action: 'retry' | 'resend-email') {
+  async function run(action: 'retry' | 'resend-email' | 'reprocess') {
     setBusy(action);
     setErr(null);
     try {
@@ -28,11 +28,14 @@ export function OrderActions({ orderNumber, status }: { orderNumber: string; sta
 
   const canResend = status === 'ERROR_EMAIL';
   const canRetry = !['DONE', 'PENDING', 'DRY_RUN_OK'].includes(status);
-  if (!canResend && !canRetry) return null;
 
   return (
-    <div className="ractions">
-      {err ? <span className="err">{err}</span> : null}
+    <div className="ractions" style={{ flexWrap: 'wrap' }}>
+      {err ? (
+        <span className="err" role="alert">
+          {err}
+        </span>
+      ) : null}
       {canResend ? (
         <button className="btn solveg sm" disabled={busy !== ''} onClick={() => run('resend-email')}>
           {busy === 'resend-email' ? '…' : 'Επαναποστολή email'}
@@ -43,6 +46,10 @@ export function OrderActions({ orderNumber, status }: { orderNumber: string; sta
           {busy === 'retry' ? '…' : 'Επανάληψη'}
         </button>
       ) : null}
+      {/* Always available — re-runs the whole pipeline (idempotent server-side). */}
+      <button className="btn sm" disabled={busy !== ''} onClick={() => run('reprocess')}>
+        {busy === 'reprocess' ? '…' : 'Επανεπεξεργασία'}
+      </button>
     </div>
   );
 }

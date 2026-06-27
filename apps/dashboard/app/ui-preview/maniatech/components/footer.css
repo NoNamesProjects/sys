@@ -1,0 +1,168 @@
+/* ==========================================================================
+   footer.css — Footer: dark band with light text
+   --------------------------------------------------------------------------
+   Scoped under .mt-root via the .mt-footer* classes. Uses only mt- tokens
+   and the shared .mt-container / .mt-sr-only primitives. On the dark
+   var(--mt-ink) ground we use light-on-dark muted tones (white at reduced
+   alpha) — the global --mt-mut token is dark-on-light, so it is NOT used here.
+   ========================================================================== */
+
+.mt-footer {
+  background: var(--mt-ink);
+  color: #fff;
+  padding-block: 56px 28px;
+}
+
+/* --------------------------------------------------------------------------
+   Top region — brand block + link columns side by side.
+   -------------------------------------------------------------------------- */
+.mt-footer__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 48px 40px;
+}
+
+/* Brand block ------------------------------------------------------------- */
+.mt-footer__brand {
+  flex: 1 1 260px;
+  max-width: 320px;
+}
+
+.mt-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The "M" chip — cyan sale accent with readable dark ink. */
+.mt-footer__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--mt-radius);
+  background: var(--mt-cyan);
+  color: var(--mt-cyan-ink);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mt-footer__name {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: .06em;
+}
+
+.mt-footer__blurb {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, .62);
+  max-width: 30ch;
+}
+
+/* Link columns ------------------------------------------------------------ */
+.mt-footer__cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(140px, 1fr));
+  gap: 40px;
+  flex: 2 1 480px;
+}
+
+.mt-footer__col-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: rgba(255, 255, 255, .9);
+  margin-bottom: 14px;
+}
+
+.mt-footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mt-footer__link {
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .6);
+  transition: color .15s ease;
+}
+
+.mt-footer__link:hover,
+.mt-footer__link:focus-visible {
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   Hairline divider — subtle light rule on the dark ground.
+   -------------------------------------------------------------------------- */
+.mt-footer__rule {
+  border: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, .14);
+  margin-block: 36px 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Bottom region — payment pills + copyright.
+   -------------------------------------------------------------------------- */
+.mt-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mt-footer__pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mt-footer__pay-pill {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, .82);
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+
+.mt-footer__copy {
+  font-size: 13px;
+  color: rgba(255, 255, 255, .55);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive — columns wrap to 2 then 1 down to mobile.
+   -------------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .mt-footer__cols {
+    grid-template-columns: repeat(2, minmax(140px, 1fr));
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .mt-footer {
+    padding-block: 40px 24px;
+  }
+
+  .mt-footer__cols {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .mt-footer__bottom {
+    justify-content: flex-start;
+  }
+}

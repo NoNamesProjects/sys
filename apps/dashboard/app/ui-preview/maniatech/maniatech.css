@@ -1,0 +1,240 @@
+/* ==========================================================================
+   maniatech.css — Foundation: design tokens, scoped resets, shared primitives
+   --------------------------------------------------------------------------
+   Isolated landing-page styling for the maniatech.gr-inspired preview.
+   EVERYTHING is scoped under .mt-root so it can never collide with the
+   app-wide global CSS. Every class name starts with "mt-".
+   NOTE: do NOT set font-family here — the page wrapper carries the Inter
+   next/font className and children inherit it.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1) Design tokens — defined once on the wrapper. Reference via var(--mt-...).
+   -------------------------------------------------------------------------- */
+.mt-root {
+  /* Ink / text */
+  --mt-ink: #0a0a0a;
+  --mt-ink2: #333333;
+  --mt-mut: rgba(0, 0, 0, .6);
+
+  /* Surfaces */
+  --mt-paper: #ffffff;
+  --mt-paper2: #f5f5f5;
+  --mt-veil: rgba(255, 255, 255, .82);
+
+  /* Lines / borders */
+  --mt-line: rgba(0, 0, 0, .14);
+  --mt-line2: #e6e6e6;
+
+  /* Cyan sale accent (+ readable dark ink on top of it) */
+  --mt-cyan: #5FE2DE;
+  --mt-cyan-ink: #06403d;
+
+  /* Sale price / urgent */
+  --mt-sale: #ff4500;
+
+  /* Promo bar orange -> red gradient */
+  --mt-promo-a: #ff7a00;
+  --mt-promo-b: #e00611;
+
+  /* Radii */
+  --mt-radius: 4px;
+  --mt-radius-lg: 12px;
+
+  /* Layout */
+  --mt-maxw: 1280px;
+  --mt-pad: 24px;
+
+  /* Shadows */
+  --mt-shadow: 0 8px 30px rgba(0, 0, 0, .08);
+  --mt-shadow-sm: 0 2px 10px rgba(0, 0, 0, .06);
+
+  /* Base colour / typography (no font-family — inherited from wrapper) */
+  color: var(--mt-ink);
+  background: var(--mt-paper);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   2) Scoped resets — only inside .mt-root, never global.
+   -------------------------------------------------------------------------- */
+.mt-root,
+.mt-root * {
+  box-sizing: border-box;
+}
+
+.mt-root h1,
+.mt-root h2,
+.mt-root h3,
+.mt-root h4,
+.mt-root h5,
+.mt-root h6,
+.mt-root p {
+  margin: 0;
+}
+
+.mt-root a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mt-root button {
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+}
+
+.mt-root img {
+  display: block;
+  max-width: 100%;
+}
+
+.mt-root ul,
+.mt-root ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --------------------------------------------------------------------------
+   3) Shared primitives
+   -------------------------------------------------------------------------- */
+
+/* Centered content column */
+.mt-container {
+  max-width: var(--mt-maxw);
+  margin-inline: auto;
+  padding-inline: var(--mt-pad);
+  width: 100%;
+}
+
+/* Buttons — base + variants.
+   NOTE: selectors are prefixed with `.mt-root` so they win over the scoped
+   element resets `.mt-root a` / `.mt-root button` (specificity 0,1,1), which
+   would otherwise clobber the button background/color via `color: inherit`
+   and `background: none`. */
+.mt-root .mt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: var(--mt-radius);
+  padding: 13px 22px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform .15s ease, background-color .15s ease,
+    color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.mt-root .mt-btn:hover {
+  transform: translateY(-1px);
+}
+
+.mt-root .mt-btn:active {
+  transform: translateY(0);
+}
+
+.mt-root .mt-btn--primary {
+  background: var(--mt-ink);
+  color: #fff;
+}
+
+.mt-root .mt-btn--primary:hover {
+  box-shadow: var(--mt-shadow-sm);
+}
+
+.mt-root .mt-btn--ghost {
+  background: transparent;
+  color: var(--mt-ink);
+  border-color: var(--mt-ink);
+}
+
+.mt-root .mt-btn--ghost:hover {
+  background: var(--mt-ink);
+  color: #fff;
+}
+
+.mt-root .mt-btn--promo {
+  background: #fff;
+  color: var(--mt-promo-b);
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+/* Cyan sale badge / pill */
+.mt-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--mt-cyan);
+  color: var(--mt-cyan-ink);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: .01em;
+}
+
+/* Honest photography placeholder — a labelled "photo slot".
+   Use with a short Greek caption naming the intended shot. */
+.mt-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  min-height: 160px;
+  color: var(--mt-mut);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--mt-radius-lg);
+  border: 1px solid var(--mt-line2);
+  background-image: linear-gradient(135deg, #fafafa 0%, #efefef 50%, #e9e9e9 100%);
+}
+
+.mt-slot::before {
+  content: "◳";
+  margin-right: 8px;
+  font-size: 16px;
+  opacity: .5;
+}
+
+/* --------------------------------------------------------------------------
+   4) Global focus-visible — scoped under .mt-root.
+   -------------------------------------------------------------------------- */
+.mt-root *:focus-visible {
+  outline: 2px solid var(--mt-ink);
+  outline-offset: 2px;
+}
+
+/* Visually-hidden helper (e.g. screen-reader-only labels like cart count). */
+.mt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   5) Reduced-motion guard — disable transitions/animations on request.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .mt-root *,
+  .mt-root *::before,
+  .mt-root *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

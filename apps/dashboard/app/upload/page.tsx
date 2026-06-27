@@ -18,12 +18,15 @@ export default async function UploadPage() {
       <Sidebar active="upload" reviewCount={0} mode={health?.env ?? 'sandbox'} />
       <div className="main">
         {health ? <EnvBar health={health} /> : null}
-        <div className="content" style={{ maxWidth: 720 }}>
+        <div className="content" style={{ maxWidth: 1120 }}>
           <div className="phead">
             <div>
               <div className="peyebrow">Νέα παρτίδα</div>
               <h1 className="ptitle">Ανέβασμα παραγγελιών</h1>
-              <div className="psub">Ένα CSV με μία γραμμή ανά παραγγελία. Πρώτα «Δοκιμή», μετά «Επεξεργασία».</div>
+              <div className="psub">
+                Ανέβασε ένα CSV με τις παραγγελίες σου. Πρώτα «Δοκιμή» για έλεγχο, μετά
+                «Επεξεργασία» για έκδοση.
+              </div>
             </div>
           </div>
           <UploadForm />

@@ -1,0 +1,159 @@
+/* ==========================================================================
+   newsletter.css — dark signup band (scoped under .mt-root, mt- prefixed).
+   Dark ink background + white text for punch; cyan accent on the discount.
+   ========================================================================== */
+
+.mt-root .mt-news {
+  position: relative;
+  overflow: hidden;
+  background: var(--mt-ink);
+  color: #fff;
+  padding-block: clamp(48px, 8vw, 88px);
+}
+
+/* Cheap, gated cyan glow for depth — purely decorative. */
+.mt-root .mt-news::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 120% at 50% -10%, rgba(95, 226, 222, .16), transparent 60%);
+  pointer-events: none;
+}
+
+.mt-root .mt-news__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Eyebrow — small uppercase cyan label. */
+.mt-root .mt-news__eyebrow {
+  margin: 0;
+  color: var(--mt-cyan);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+/* Huge discount headline. */
+.mt-root .mt-news__title {
+  margin: 10px 0 0;
+  font-size: clamp(40px, 9vw, 76px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -.01em;
+}
+
+.mt-root .mt-news__accent {
+  color: var(--mt-cyan);
+}
+
+/* Muted-light subcopy. */
+.mt-root .mt-news__sub {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  color: rgba(255, 255, 255, .72);
+  font-size: clamp(15px, 2.2vw, 17px);
+}
+
+/* Form row — input grows, button fixed; wraps on small screens. */
+.mt-root .mt-news__form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 28px;
+}
+
+.mt-root .mt-news__field {
+  flex: 1 1 240px;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--mt-ink);
+  background: #fff;
+  border: 1px solid transparent;
+  border-radius: var(--mt-radius);
+  padding: 14px 16px;
+  transition: box-shadow .15s ease;
+}
+
+.mt-root .mt-news__field::placeholder {
+  color: var(--mt-mut);
+}
+
+.mt-root .mt-news__field:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--mt-cyan);
+}
+
+.mt-root .mt-news__submit {
+  flex: 0 0 auto;
+}
+
+/* White button on the dark band (overrides .mt-btn--primary's dark bg). */
+.mt-root .mt-btn--oncta {
+  background: #fff;
+  color: var(--mt-ink);
+}
+
+.mt-root .mt-btn--oncta:hover {
+  background: var(--mt-cyan);
+  color: var(--mt-cyan-ink);
+  box-shadow: var(--mt-shadow-sm);
+}
+
+/* Reassurance microcopy. */
+.mt-root .mt-news__note {
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, .55);
+  font-size: 13px;
+}
+
+/* Success state — replaces the form. */
+.mt-root .mt-news__success {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 14px 20px;
+  border-radius: var(--mt-radius-lg);
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+
+.mt-root .mt-news__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--mt-cyan);
+  color: var(--mt-cyan-ink);
+}
+
+.mt-root .mt-news__success-text {
+  margin: 0;
+  font-size: clamp(15px, 2.2vw, 17px);
+  font-weight: 600;
+}
+
+/* Stack the form on narrow screens for full-width tap targets. */
+@media (max-width: 520px) {
+  .mt-root .mt-news__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mt-root .mt-news__submit {
+    width: 100%;
+  }
+}

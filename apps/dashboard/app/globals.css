@@ -19,8 +19,10 @@ body {
   --green-bg: #e4f0ed;
   --terra: #b5642e;
   --terra-bg: #f6ece2;
+  --terra-ink: #a05a2a; /* darker terra for TEXT on light — WCAG AA (≥4.5:1 on paper & terra-bg); fills keep --terra */
   --indigo: #3a4a8a;
   --indigo-bg: #e9ebf4;
+  --indigo-rgb: 58, 74, 138;
 }
 .app {
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
@@ -710,5 +712,1400 @@ a {
   .pipe {
     grid-column: 1 / -1;
     margin-top: 6px;
+  }
+}
+
+/* upload — drag-drop zone + flow (Αποστολή) */
+.upwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.upflow {
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.upstep {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.upstep .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--mut2);
+}
+.upstep .t {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mut2);
+  white-space: nowrap;
+}
+.upstep.on .n {
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+.upstep.on .t {
+  color: var(--ink);
+}
+.upstep.ok .n {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.upstep.ok .t {
+  color: var(--green);
+}
+.upline {
+  flex: 1 1 auto;
+  height: 2px;
+  background: var(--line);
+  margin: 0 12px;
+  border-radius: 2px;
+  min-width: 10px;
+}
+.upline.fill {
+  background: var(--green);
+}
+
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 40px 28px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.dropzone:hover {
+  border-color: var(--mut2);
+  background: #fffdf9;
+}
+.dropzone:focus-within {
+  outline: none;
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 4px var(--indigo-bg);
+}
+.dropzone.drag {
+  border-color: var(--indigo);
+  border-style: solid;
+  background: var(--indigo-bg);
+}
+.dz-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.dz-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dz-ico svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dropzone.drag .dz-ico {
+  background: #fff;
+}
+.dz-main {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 36ch;
+}
+.dz-main b {
+  color: var(--indigo);
+  font-weight: 600;
+}
+.dz-sub {
+  font-size: 12.5px;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.dz-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mut);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+
+.filecard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.filecard .glyph {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex: 0 0 auto;
+  background: var(--green-bg);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.filecard .glyph svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fileinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.fileinfo .fn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fileinfo .fm {
+  font-size: 12px;
+  color: var(--mut);
+}
+.changefile {
+  font-size: 13px;
+  color: var(--mut);
+  font-weight: 600;
+  cursor: pointer;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  flex: 0 0 auto;
+  font-family: inherit;
+  padding: 6px 4px;
+}
+.changefile:hover {
+  color: var(--ink);
+}
+.changefile:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.upactions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.uphint {
+  font-size: 12.5px;
+  color: var(--mut2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.uphint.ready {
+  color: var(--green);
+  font-weight: 500;
+}
+.uphint.warn {
+  color: var(--terra);
+  font-weight: 500;
+}
+.uphint svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  fill: none;
+}
+
+.dryres {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #faf9f6;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dryhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.drypill {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.drypill.ok {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.drypill.bad {
+  background: var(--terra-bg);
+  color: var(--terra);
+}
+.dryerrs {
+  margin: 2px 0 0;
+  padding-left: 16px;
+  font-size: 12.5px;
+  color: var(--terra);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropzone {
+    transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .upstep .t {
+    display: none;
+  }
+  .upline {
+    margin: 0 8px;
+  }
+  .upactions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .upactions .btn {
+    width: 100%;
+    justify-content: center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .uphint {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* upload — full-width two-column layout + guide aside (Αποστολή) */
+.uplayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.upmain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* bigger, glowing dropzone (extends the base) */
+.dropzone {
+  padding: 56px 32px;
+  gap: 14px;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+.dropzone:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(var(--indigo-rgb), 0.1);
+}
+.dropzone:focus-within {
+  box-shadow:
+    0 0 0 4px var(--indigo-bg),
+    0 8px 24px rgba(var(--indigo-rgb), 0.1);
+}
+.dropzone.drag {
+  box-shadow:
+    0 0 0 4px var(--indigo-bg),
+    0 14px 34px rgba(var(--indigo-rgb), 0.18);
+}
+.dz-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  transition: transform 0.15s ease;
+}
+.dz-ico svg {
+  width: 26px;
+  height: 26px;
+}
+.dropzone:hover .dz-ico,
+.dropzone.drag .dz-ico {
+  transform: translateY(-2px) scale(1.04);
+}
+.dz-main {
+  font-size: 16px;
+}
+
+/* guide aside */
+.upguide {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px 20px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.ugtitle {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mut2);
+  padding: 16px 0 4px;
+}
+.ugsec {
+  padding: 15px 0;
+  border-top: 1px solid var(--line2);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ugsec:first-of-type {
+  border-top: none;
+}
+.ugh {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ugh svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--indigo);
+  stroke-width: 1.8;
+  fill: none;
+  flex: 0 0 auto;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ugsec.safe .ugh svg {
+  stroke: var(--green);
+}
+.ugp {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+.ugchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 1px;
+}
+.ugchip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--mut);
+  background: #faf9f6;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.ugsteps {
+  display: flex;
+  flex-direction: column;
+}
+.ugstep {
+  display: flex;
+  gap: 11px;
+  position: relative;
+  padding-bottom: 14px;
+}
+.ugstep:last-child {
+  padding-bottom: 0;
+}
+.ugstep .gd {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  z-index: 1;
+}
+.ugstep.s1 .gd {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+}
+.ugstep.s2 .gd {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.ugstep.s3 .gd {
+  background: #f0efeb;
+  color: var(--mut);
+}
+.ugstep::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.ugstep:last-child::before {
+  display: none;
+}
+.ugslab {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 1px;
+}
+.ugslab b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ugslab span {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+/* staggered reveal on load */
+@keyframes upreveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.upflow {
+  animation: upreveal 0.42s ease both;
+}
+.upmain {
+  animation: upreveal 0.42s ease 0.06s both;
+}
+.upguide {
+  animation: upreveal 0.42s ease 0.12s both;
+}
+
+@media (max-width: 920px) {
+  .uplayout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .upflow,
+  .upmain,
+  .upguide {
+    animation: none;
+  }
+  .dropzone,
+  .dz-ico {
+    transition: none;
+  }
+  .dropzone:hover {
+    transform: none;
+  }
+}
+
+/* order filter card (Πίνακας + History) — Αποστολή */
+.filterbar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.filterrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fsearch {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 200px;
+  max-width: 400px;
+}
+.fsearch svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  stroke: var(--mut2);
+  stroke-width: 1.8;
+  fill: none;
+  pointer-events: none;
+}
+.fsearch input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 12px 9px 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fbfaf7;
+  color: var(--ink);
+}
+.fsearch input::placeholder {
+  color: var(--mut2);
+}
+.fselect {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 32px 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background-color: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371757d' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+.fdates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mut);
+  margin-left: auto;
+}
+.fdate {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+.fdivider {
+  height: 1px;
+  background: var(--line2);
+  margin: 13px 0;
+}
+.qrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.qpill {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mut);
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+.qpill .qd {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mut2);
+  flex: 0 0 auto;
+}
+.qpill.green .qd {
+  background: var(--green);
+}
+.qpill.terra .qd {
+  background: var(--terra);
+}
+.qpill.indigo .qd {
+  background: var(--indigo);
+}
+.qpill:hover {
+  border-color: var(--mut2);
+  color: var(--ink);
+}
+.qpill.on {
+  color: #fff;
+  border-color: transparent;
+}
+.qpill.on .qd {
+  background: rgba(255, 255, 255, 0.92);
+}
+.qpill.on.green {
+  background: var(--green);
+}
+.qpill.on.terra {
+  background: var(--terra);
+}
+.qpill.on.indigo {
+  background: var(--indigo);
+}
+.fmeta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.fcount {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  color: var(--ink);
+}
+.fclear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: none;
+  color: var(--mut);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fclear:hover {
+  color: var(--terra);
+}
+.fsearch input:focus-visible,
+.fselect:focus-visible,
+.fdate:focus-visible,
+.qpill:focus-visible,
+.fclear:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+
+/* date picker — trigger + calendar popover (Αποστολή) */
+.dpwrap {
+  position: relative;
+  display: inline-flex;
+}
+.dptrig {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 138px;
+}
+.dptrig.empty {
+  color: var(--mut2);
+}
+.dptrig svg {
+  width: 14px;
+  height: 14px;
+  stroke: var(--mut2);
+  stroke-width: 1.8;
+  fill: none;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.dptrig.set svg {
+  stroke: var(--indigo);
+}
+.dptrig:hover {
+  border-color: var(--mut2);
+}
+.dptrig[aria-expanded='true'] {
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 3px var(--indigo-bg);
+}
+.cal {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: 270px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(29, 32, 38, 0.13);
+  padding: 12px;
+  animation: caldrop 0.14s ease;
+}
+@keyframes caldrop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.calhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.calmy {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.calnav {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mut);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.calnav:hover {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border-color: var(--indigo-bg);
+}
+.calnav svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+.calwk {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+.calwk span {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mut2);
+  padding: 4px 0;
+}
+.calgrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.calday {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0;
+}
+.calday:hover {
+  background: var(--indigo-bg);
+}
+.calday.out {
+  color: var(--mut2);
+}
+.calday.today {
+  font-weight: 700;
+}
+.calday.today::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--indigo);
+}
+.calday.sel,
+.calday.sel:hover {
+  background: var(--indigo);
+  color: #fff;
+  font-weight: 700;
+}
+.calday.sel::after {
+  background: #fff;
+}
+.calday:disabled {
+  color: var(--line);
+  cursor: default;
+  background: none;
+}
+.calfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line2);
+}
+.caltoday,
+.calclear {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.caltoday {
+  color: var(--indigo);
+}
+.calclear {
+  color: var(--mut);
+}
+.calclear:hover {
+  color: var(--terra);
+}
+.dptrig:focus-visible,
+.calday:focus-visible,
+.calnav:focus-visible,
+.caltoday:focus-visible,
+.calclear:focus-visible,
+.calpreset:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal {
+    animation: none;
+  }
+}
+
+/* date RANGE — selected band + in-progress preview (indigo). The box-shadow
+   gap-fill bleeds into the .calgrid 2px gap so adjacent cells read as one bar. */
+.calday.is-start,
+.calday.is-end,
+.calday.is-single {
+  background: var(--indigo);
+  color: #fff;
+  font-weight: 700;
+}
+.calday.is-start {
+  border-radius: 8px 0 0 8px;
+  box-shadow: 2px 0 0 0 var(--indigo-bg);
+}
+.calday.is-end {
+  border-radius: 0 8px 8px 0;
+  box-shadow: -2px 0 0 0 var(--indigo-bg);
+}
+.calday.is-single {
+  border-radius: 8px;
+}
+.calday.in-range,
+.calday.in-prev {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border-radius: 0;
+  box-shadow:
+    -2px 0 0 0 var(--indigo-bg),
+    2px 0 0 0 var(--indigo-bg);
+}
+.calday.prev-start,
+.calday.prev-end {
+  background: #fff;
+  color: var(--indigo);
+  font-weight: 700;
+}
+.calday.prev-start {
+  border-radius: 8px 0 0 8px;
+  box-shadow:
+    inset 0 0 0 1.5px var(--indigo),
+    2px 0 0 0 var(--indigo-bg);
+}
+.calday.prev-end {
+  border-radius: 0 8px 8px 0;
+  box-shadow:
+    inset 0 0 0 1.5px var(--indigo),
+    -2px 0 0 0 var(--indigo-bg);
+}
+.calday.is-start.today::after,
+.calday.is-end.today::after,
+.calday.is-single.today::after {
+  background: #fff;
+}
+.calpresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.calpreset {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mut);
+  cursor: pointer;
+}
+.calpreset:hover {
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+.calpreset.on {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  border-color: var(--indigo-bg);
+}
+.dptrig.range {
+  min-width: 190px;
+}
+/* the range trigger sits at the right of the filter bar — open the popover
+   right-aligned so it never overflows the content edge (left-aligned on mobile). */
+.fdates .cal {
+  left: auto;
+  right: 0;
+}
+@media (max-width: 700px) {
+  .fdates .cal {
+    left: 0;
+    right: auto;
+  }
+}
+@media (max-width: 700px) {
+  .fdates {
+    margin-left: 0;
+  }
+  .fmeta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* per-client dossier (History detail) — Αποστολή */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  min-width: 0;
+}
+.fact span {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+}
+.fact b {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+.dgrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* dossier card head + title */
+.cdcard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #faf9f6;
+}
+.cdcard h2 {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+  margin: 0;
+}
+
+/* visually-hidden (screen-reader only) — same clip technique as .dz-input */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* signature: vertical step ledger */
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 18px 20px 6px;
+}
+.lstep {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 20px;
+}
+.lstep:last-child {
+  padding-bottom: 14px;
+}
+.lnode {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--mut2);
+}
+.lspine {
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.lspine.fill {
+  background: var(--green);
+}
+.lstep.done .lnode {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.lstep.failed .lnode {
+  background: var(--terra);
+  border-color: var(--terra);
+  color: #fff;
+}
+.lstep.active .lnode {
+  border-color: var(--indigo);
+  color: var(--indigo);
+  animation: pulse 1.6s ease-out infinite;
+}
+.lbody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.lname {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lstep.failed .lname {
+  color: var(--terra-ink);
+}
+.lstep.active .lname {
+  color: var(--indigo);
+}
+.lstep.pending .lname {
+  color: var(--mut);
+}
+.lval {
+  font-size: 13px;
+  color: var(--mut);
+  word-break: break-word;
+}
+.lval.terra {
+  color: var(--terra-ink);
+  font-weight: 500;
+}
+.lcalm {
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.5;
+  display: flex;
+  gap: 7px;
+  margin-top: 2px;
+}
+.lcalm svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* key/value lists (customer + documents) */
+.kv {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 12px 16px 14px;
+}
+.kvk {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+  align-self: center;
+}
+.kvv {
+  margin: 0;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+/* copy field */
+.copyrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.copyval {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copybtn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  /* keep the 44px tap target without inflating the row height */
+  margin: -10px -8px -10px 0;
+  border: none;
+  background: none;
+  color: var(--mut2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+}
+.copybtn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copybtn:hover {
+  color: var(--ink);
+  background: var(--line2);
+}
+.copybtn.ok {
+  color: var(--green);
+}
+.copybtn:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: -6px;
+}
+
+/* line items table */
+.litems {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.litems th,
+.litems td {
+  text-align: left;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line2);
+  vertical-align: top;
+}
+.litems thead th {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+}
+.litems td:nth-child(n + 2),
+.litems th:nth-child(n + 2) {
+  text-align: right;
+  white-space: nowrap;
+}
+.litems .lsku {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.litems tbody tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.litems tfoot th,
+.litems tfoot td {
+  border-bottom: none;
+  padding: 7px 18px;
+}
+.litems tfoot tr:first-child th,
+.litems tfoot tr:first-child td {
+  padding-top: 14px;
+}
+.litems tfoot th {
+  text-align: right;
+  color: var(--mut);
+  font-weight: 500;
+}
+.litems tfoot .grand th {
+  color: var(--ink);
+  font-weight: 600;
+}
+.litems tfoot .grand td {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* calm GDPR / purged-payload note */
+.dnote {
+  margin: 0;
+  padding: 18px;
+  font-size: 13.5px;
+  color: var(--mut);
+  line-height: 1.55;
+}
+
+/* link / button rows inside dossier cards */
+.drow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 16px 16px;
+}
+
+@media (max-width: 860px) {
+  .dgrid {
+    grid-template-columns: 1fr;
+  }
+  .facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* let fact values wrap instead of silently truncating (no tooltip to recover the text) */
+  .fact b {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lstep.active .lnode {
+    animation: none;
   }
 }

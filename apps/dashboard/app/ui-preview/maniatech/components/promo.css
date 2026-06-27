@@ -1,0 +1,74 @@
+/* ==========================================================================
+   promo.css — PromoBar: slim full-bleed urgency bar (orange -> red)
+   --------------------------------------------------------------------------
+   Scoped under .mt-root via the .mt-promo* classes. Uses only mt- tokens
+   and shared primitives (.mt-container, .mt-btn, .mt-btn--promo).
+   ========================================================================== */
+
+.mt-promo {
+  background: linear-gradient(90deg, var(--mt-promo-a), var(--mt-promo-b));
+  color: #fff;
+}
+
+/* Three-zone flex row, vertically centered, ~40px tall. */
+.mt-promo__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* LEFT — sale headline. */
+.mt-promo__left {
+  white-space: nowrap;
+}
+
+/* CENTER — urgency line + live countdown. */
+.mt-promo__center {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.mt-promo__flame {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.mt-promo__time {
+  /* Tabular figures keep the ticking digits from jittering. */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: .06em;
+  padding: 2px 8px;
+  border-radius: var(--mt-radius);
+  background: rgba(0, 0, 0, .18);
+}
+
+/* RIGHT — shop-now pill (inherits .mt-btn--promo). */
+.mt-promo__cta {
+  white-space: nowrap;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* --------------------------------------------------------------------------
+   Narrow screens (<=760px): collapse the side zones, center the countdown.
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .mt-promo__row {
+    justify-content: center;
+  }
+
+  .mt-promo__left,
+  .mt-promo__cta {
+    display: none;
+  }
+}

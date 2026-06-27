@@ -8,7 +8,11 @@ import type { HealthEnv, OrderProjection } from '@/lib/types';
 
 const PAGE_SIZE = 20;
 
-export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
+export default async function HistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; page?: string }>;
+}) {
   await requireOperator();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
@@ -19,7 +23,14 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   let error: string | null = null;
   try {
     health = await orchestrator.health();
-    const res = await orchestrator.listOrders({ q: sp.q, status: sp.status, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+    const res = await orchestrator.listOrders({
+      q: sp.q,
+      status: sp.status,
+      from: sp.from,
+      to: sp.to,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    });
     orders = res.orders;
     total = res.total;
   } catch (e) {
@@ -30,6 +41,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
     const u = new URLSearchParams();
     if (sp.q) u.set('q', sp.q);
     if (sp.status) u.set('status', sp.status);
+    if (sp.from) u.set('from', sp.from);
+    if (sp.to) u.set('to', sp.to);
     u.set('page', String(p));
     return u.toString();
   };
@@ -47,10 +60,15 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               <div className="psub">{total} παραγγελίες</div>
             </div>
           </div>
-          <OrderFilters basePath="/history" showDate />
+          <OrderFilters basePath="/history" showDate total={total} />
           {error ? (
             <div className="empty">
-              <div className="echeck" style={{ background: 'var(--terra-bg)', color: 'var(--terra)' }}>!</div>
+              <div
+                className="echeck"
+                style={{ background: 'var(--terra-bg)', color: 'var(--terra)' }}
+              >
+                !
+              </div>
               <div className="etitle">Ο orchestrator δεν είναι διαθέσιμος</div>
               <div className="esub">{error}</div>
             </div>
@@ -59,7 +77,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               <OrderTable orders={orders} linkBase="/history" />
               <div className="pbarmeta" style={{ marginTop: 16 }}>
                 <span>
-                  Σελίδα <span className="mono">{page}</span> / <span className="mono">{pages}</span>
+                  Σελίδα <span className="mono">{page}</span> /{' '}
+                  <span className="mono">{pages}</span>
                 </span>
                 <span style={{ display: 'flex', gap: 10 }}>
                   {page > 1 ? (

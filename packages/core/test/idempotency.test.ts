@@ -96,6 +96,23 @@ describe('IdempotencyStore (ADR-002)', () => {
     expect(store.countOrders({})).toBe(3);
   });
 
+  it('unified search matches order# / voucher / MARK; status accepts a comma set', () => {
+    const { store } = freshStore();
+    store.ensureOrder('5001', 'h');
+    store.begin('5001', 'boxnow');
+    store.complete('5001', 'boxnow', { voucher: '9219745048' });
+    store.begin('5001', 'oxygen');
+    store.complete('5001', 'oxygen', { mark: '400009219745048' });
+    store.ensureOrder('5002', 'h2');
+    store.ensureOrder('5003', 'h3');
+    store.begin('5003', 'boxnow');
+    store.fail('5003', 'boxnow', { code: 'X' }); // FAILED
+    expect(store.listOrders({ q: '92197' }).map((o) => o.orderNumber)).toEqual(['5001']); // voucher
+    expect(store.listOrders({ q: '400009' }).map((o) => o.orderNumber)).toEqual(['5001']); // MARK
+    expect(store.listOrders({ q: '5002' }).map((o) => o.orderNumber)).toEqual(['5002']); // order#
+    expect(store.countOrders({ status: 'FAILED,NEEDS_REVIEW' })).toBe(1); // comma set
+  });
+
   it('filters by created_at date range (order date), end-of-day inclusive', () => {
     let t = new Date('2026-06-20T10:00:00Z');
     const { store } = freshStore('sandbox', () => t);

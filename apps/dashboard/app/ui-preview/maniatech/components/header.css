@@ -1,0 +1,289 @@
+/* ==========================================================================
+   header.css — sticky storefront header for the maniatech.gr-inspired preview.
+   Scoped under .mt-root; every class is mt-prefixed; tokens via var(--mt-...).
+   Default: transparent-over-hero (ink text + faint hairline).
+   .mt-header--solid: white background + soft shadow once scrolled.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Header shell
+   -------------------------------------------------------------------------- */
+.mt-root .mt-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  color: var(--mt-ink);
+  background: transparent;
+  border-bottom: 1px solid var(--mt-line);
+  transition: background-color .25s ease, box-shadow .25s ease,
+    border-color .25s ease;
+}
+
+.mt-root .mt-header--solid {
+  background: var(--mt-paper);
+  box-shadow: var(--mt-shadow-sm);
+  border-bottom-color: transparent;
+}
+
+.mt-root .mt-header__bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 40px);
+  min-height: 68px;
+}
+
+/* --------------------------------------------------------------------------
+   Logo (left)
+   -------------------------------------------------------------------------- */
+.mt-root .mt-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.mt-root .mt-logo__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--mt-ink);
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mt-root .mt-logo__word {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: .10em;
+}
+
+/* --------------------------------------------------------------------------
+   Primary nav (center)
+   -------------------------------------------------------------------------- */
+.mt-root .mt-nav {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.mt-root .mt-nav__list {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+
+.mt-root .mt-nav__link {
+  position: relative;
+  display: inline-block;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 6px 0;
+  color: inherit;
+}
+
+/* Hover underline grows from the start. */
+.mt-root .mt-nav__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .2s ease;
+}
+
+.mt-root .mt-nav__link:hover::after,
+.mt-root .mt-nav__link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------------------
+   Actions cluster (right)
+   -------------------------------------------------------------------------- */
+.mt-root .mt-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+/* EUR pill */
+.mt-root .mt-eur {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  border: 1px solid var(--mt-line);
+  border-radius: 999px;
+  color: inherit;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.mt-root .mt-eur:hover {
+  border-color: var(--mt-ink);
+}
+
+/* Icon-only buttons */
+.mt-root .mt-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: inherit;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.mt-root .mt-iconbtn:hover {
+  background: var(--mt-paper2);
+}
+
+.mt-root .mt-header--solid .mt-iconbtn:hover {
+  background: var(--mt-paper2);
+}
+
+/* Cart with count badge */
+.mt-root .mt-cart {
+  position: relative;
+}
+
+.mt-root .mt-cart__count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mt-cyan);
+  color: var(--mt-cyan-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  border-radius: 999px;
+  border: 2px solid var(--mt-paper);
+}
+
+/* Burger only appears at the mobile breakpoint. */
+.mt-root .mt-burger {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Mobile drawer
+   -------------------------------------------------------------------------- */
+.mt-root .mt-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, .42);
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.mt-root .mt-drawer-overlay--open {
+  opacity: 1;
+}
+
+.mt-root .mt-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 61;
+  width: min(86vw, 340px);
+  height: 100%;
+  background: var(--mt-paper);
+  color: var(--mt-ink);
+  box-shadow: var(--mt-shadow);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform: translateX(100%);
+  transition: transform .28s ease;
+  overflow-y: auto;
+}
+
+.mt-root .mt-drawer--open {
+  transform: translateX(0);
+}
+
+.mt-root .mt-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mt-line2);
+}
+
+.mt-root .mt-drawer__brand {
+  font-size: 16px;
+}
+
+.mt-root .mt-drawer__nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.mt-root .mt-drawer__link {
+  display: block;
+  padding: 14px 4px;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--mt-line2);
+  color: inherit;
+  transition: color .15s ease, padding-left .15s ease;
+}
+
+.mt-root .mt-drawer__link:hover {
+  padding-left: 8px;
+  color: var(--mt-cyan-ink);
+}
+
+.mt-root .mt-drawer__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--mt-line2);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive — collapse nav, reveal burger at <=960px
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .mt-root .mt-nav {
+    display: none;
+  }
+
+  .mt-root .mt-only-desktop {
+    display: none;
+  }
+
+  .mt-root .mt-burger {
+    display: inline-flex;
+  }
+
+  .mt-root .mt-actions {
+    margin-left: auto;
+  }
+}

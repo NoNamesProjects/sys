@@ -13,6 +13,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   let health: HealthEnv | null = null;
   let orders: OrderProjection[] = [];
+  let serverTotal = 0;
   let error: string | null = null;
   try {
     const [h, list] = await Promise.all([
@@ -21,6 +22,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ]);
     health = h;
     orders = list.orders;
+    serverTotal = list.total;
   } catch (e) {
     error = (e as Error).message;
   }
@@ -51,7 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <div>
                   <div className="peyebrow">Επεξεργασία παραγγελιών</div>
                   <h1 className="ptitle">Πίνακας</h1>
-                  <div className="psub">{hasFilters ? `${total} αποτελέσματα` : `${total} παραγγελίες · ${done} ολοκληρωμένες`}</div>
+                  <div className="psub">{hasFilters ? `${serverTotal} αποτελέσματα` : `${serverTotal} παραγγελίες · ${done} ολοκληρωμένες`}</div>
                 </div>
                 <Link className="btn prim" href="/upload">
                   Νέα παρτίδα →
@@ -75,7 +77,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     </>
                   ) : null}
 
-                  <OrderFilters basePath="/" showDate />
+                  <OrderFilters basePath="/" showDate total={serverTotal} />
 
                   {total > 0 ? (
                     <>
