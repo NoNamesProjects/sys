@@ -4,6 +4,9 @@ import { StatusBadge } from '@/components/ui';
 import { ClientLedger } from '@/components/ClientLedger';
 import { CopyField } from '@/components/CopyField';
 import { OrderActions } from '@/components/OrderActions';
+import { OrderEditForm } from '@/components/OrderEditForm';
+import { DeliveryLine } from '@/components/DeliveryLine';
+import { CreditNoteAction } from '@/components/CreditNoteAction';
 
 const GDPR_NOTE = 'Τα στοιχεία πελάτη διαγράφηκαν βάσει πολιτικής διατήρησης (GDPR).';
 
@@ -96,6 +99,9 @@ export function ClientDossier({ detail }: { detail: OrderDetailProjection }) {
           <b className="mono">{formatDate(detail.createdAt)}</b>
         </div>
       </div>
+
+      {/* ── edit & fix-and-reprocess (prominent for orders needing attention) ─ */}
+      {detail.payloadAvailable ? <OrderEditForm detail={detail} /> : null}
 
       {/* ── two-column dossier ───────────────────────────────── */}
       <div className="dgrid">
@@ -211,6 +217,7 @@ export function ClientDossier({ detail }: { detail: OrderDetailProjection }) {
             <header className="cdcard">
               <h2>Παραστατικά</h2>
             </header>
+            {detail.delivery ? <DeliveryLine delivery={detail.delivery} /> : null}
             <dl className="kv">
               <dt className="kvk">Voucher</dt>
               <dd className="kvv">{detail.voucher ? <CopyField value={detail.voucher} label="Voucher BOX NOW" mono /> : emptyDash}</dd>
@@ -244,6 +251,18 @@ export function ClientDossier({ detail }: { detail: OrderDetailProjection }) {
                 Απόδειξη PDF
               </a>
             </div>
+            {/* Discreet pointer to the PUBLIC customer tracking page (no PII) — shareable with the buyer. */}
+            <p className="trackshare">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4l3 2" />
+              </svg>
+              <Link className="trackshare-link" href={`/track?n=${encodeURIComponent(detail.orderNumber)}`} target="_blank" rel="noreferrer">
+                Σελίδα παρακολούθησης πελάτη →
+              </Link>
+            </p>
+            {/* Operator-confirmed credit note / return — only renders for a DONE order with a receipt. */}
+            <CreditNoteAction orderNumber={detail.orderNumber} status={detail.status} mark={detail.mark} creditNote={detail.creditNote} />
           </section>
 
           {/* (3) actions */}

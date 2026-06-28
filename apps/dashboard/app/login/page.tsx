@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { SESSION_COOKIE, issueSession, authConfigured } from '../../lib/session';
+import { BRAND } from '@/lib/brand';
 
 async function login(formData: FormData): Promise<void> {
   'use server';
@@ -26,8 +28,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="loginwrap">
       <form className="logincard" action={login}>
         <div className="brand">
-          <div className="logo">Α</div>
-          <div className="bname">Αποστολή</div>
+          <div className="logo">{BRAND.mark}</div>
+          <div className="bname">{BRAND.name}</div>
         </div>
         <div className="field">Κωδικός διαχειριστή</div>
         <input className="input" type="password" name="password" autoFocus placeholder="••••••••" />
@@ -36,6 +38,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           Είσοδος
         </button>
         {!authConfigured() ? <div className="psub">Λειτουργία ανάπτυξης — δεν έχει οριστεί κωδικός.</div> : null}
+        <p className="loginfoot">
+          Πελάτης; <Link href="/track">Παρακολούθησε την παραγγελία σου →</Link>
+        </p>
       </form>
     </div>
   );

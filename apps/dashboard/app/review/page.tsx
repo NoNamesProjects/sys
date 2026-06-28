@@ -3,7 +3,7 @@ import { requireOperator } from '../../lib/auth';
 import { orchestrator } from '../../lib/orchestrator';
 import { Sidebar } from '../../components/Sidebar';
 import { EnvBar } from '../../components/ui';
-import { ReviewActions } from '../../components/ReviewActions';
+import { OrderWorkboard } from '../../components/OrderWorkboard';
 import type { HealthEnv, OrderProjection } from '../../lib/types';
 
 export default async function ReviewPage() {
@@ -37,27 +37,7 @@ export default async function ReviewPage() {
           </div>
 
           {review.length ? (
-            <div className="rlist">
-              {review.map((o) => (
-                <div key={o.orderNumber} className="rcard">
-                  <div className="rwhy">
-                    <div className="rtop">
-                      <span className="oid mono">#{o.orderNumber}</span>
-                      {o.voucher ? <span className="ocust mono" style={{ fontSize: 12.5 }}>{o.voucher}</span> : null}
-                      <span className="rstep">{o.review!.step}</span>
-                    </div>
-                    <div className="rreason">{o.review!.reason}</div>
-                    <div className="rcalm">
-                      <svg viewBox="0 0 24 24">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
-                      {o.review!.calm}
-                    </div>
-                  </div>
-                  <ReviewActions orderNumber={o.orderNumber} review={o.review!} />
-                </div>
-              ))}
-            </div>
+            <OrderWorkboard orders={review} linkBase="/history" variant="review" />
           ) : (
             <div className="empty">
               <div className="echeck">✓</div>

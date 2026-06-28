@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { requireOperator } from '../lib/auth';
 import { orchestrator } from '../lib/orchestrator';
 import { Sidebar } from '../components/Sidebar';
-import { EnvBar, SummaryChips, OrderTable } from '../components/ui';
+import { EnvBar, SummaryChips } from '../components/ui';
+import { OrderWorkboard } from '../components/OrderWorkboard';
 import { OrderFilters } from '../components/OrderFilters';
+import { AutoRefresh } from '../components/AutoRefresh';
 import type { HealthEnv, OrderProjection } from '../lib/types';
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string }> }) {
@@ -55,9 +57,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   <h1 className="ptitle">Πίνακας</h1>
                   <div className="psub">{hasFilters ? `${serverTotal} αποτελέσματα` : `${serverTotal} παραγγελίες · ${done} ολοκληρωμένες`}</div>
                 </div>
-                <Link className="btn prim" href="/upload">
-                  Νέα παρτίδα →
-                </Link>
+                <div className="pheadactions">
+                  <AutoRefresh intervalMs={9000} />
+                  <Link className="btn prim" href="/upload">
+                    Νέα παρτίδα →
+                  </Link>
+                </div>
               </div>
 
               {showWorkspace ? (
@@ -81,7 +86,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
                   {total > 0 ? (
                     <>
-                      <OrderTable orders={orders} linkBase="/history" />
+                      <OrderWorkboard orders={orders} linkBase="/history" variant="table" />
                       {reviewCount > 0 ? (
                         <div className="donebar" style={{ background: 'var(--terra-bg)', borderColor: '#e7cfba' }}>
                           <div className="bigicon" style={{ background: 'var(--terra)' }}>

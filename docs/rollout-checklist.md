@@ -46,3 +46,8 @@ Sandbox-only until every box below is checked. The system **refuses to boot in p
 - [ ] Secrets stay in `.env` (git-ignored); HTTPS only; PDFs + idempotency DB on a permissioned EU host.
 - [ ] `PDF_RETENTION_DAYS` purge runs; the reconciler drains stranded in-flight rows.
 - [ ] B2B e-invoicing mandate (2026) obligations confirmed with the accountant.
+
+Built this session (no go-live gate — informational):
+- **CI** — `.github/workflows/ci.yml` lints, builds, and tests the whole monorepo on **Node 24** (every push + PR; `node:sqlite` runs flaglessly there).
+- **`GET /metrics`** — Prometheus text exposition, **secret-gated** (`x-rigo-secret`, not in the public allowlist); aggregate order/uptime gauges only, zero PII.
+- **`scripts/backup.mjs`** — dependency-free SQLite **`VACUUM INTO`** snapshot of the env-namespaced DBs + the PDF store, with snapshot pruning. A portable complement to the existing `deploy/backup-pdfs.sh` + `deploy/restore-validate.sh`, not a replacement.

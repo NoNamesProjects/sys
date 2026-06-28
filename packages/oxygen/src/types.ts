@@ -63,6 +63,50 @@ export interface OxygenInvoiceResponse {
   status: 'issued' | 'canceled';
 }
 
+// ── Credit notes (returns) — spec-types.ts postCreditNotes / CreditNoteItem (ADR-007 sibling). ──
+
+/** document_type wire values for POST /credit-notes (spec renders the full enum strings). */
+export type OxygenCreditNoteDocumentType =
+  | 'pistotiko - Credit note for invoices'
+  | 'pistlianiki - Credit note for receipts';
+
+/** POST /credit-notes body. Items reuse the invoice item shape (decimal-exact net/vat, tax_id). */
+export interface OxygenCreditNoteRequest {
+  number?: number;
+  /** MARK of the correlated invoice (required when mydata_document_type is 5.1). */
+  correlated_invoice?: string;
+  numbering_sequence_id?: string;
+  issue_date?: string; // YYYY-MM-DD
+  document_type: OxygenCreditNoteDocumentType;
+  language?: 'GR' | 'EN';
+  mydata_document_type?: '5.1' | '5.2' | '11.4';
+  payment_method_id?: string;
+  description?: string;
+  contact_id?: string;
+  branch_id?: string | null;
+  items: OxygenInvoiceItem[];
+  comments?: string; // ADR-007 reconciliation breadcrumb ("Rigo credit-note for orderNumber: …")
+  infobox?: string;
+}
+
+/**
+ * POST /credit-notes 201 response (CreditNoteItem). The generated spec omits an explicit myDATA
+ * block; real transmitted credit notes carry the MARK, so we keep `mydata` optional and the
+ * adapter falls back to id/number when it is absent.
+ */
+export interface OxygenCreditNoteResponse {
+  id: string;
+  number?: number;
+  issue_date?: string;
+  mydata_document_type?: string | null;
+  iview_code?: string;
+  iview_url?: string;
+  mydata?: { status?: boolean; mark?: string | null; qrUrl?: string | null } | null;
+  net_amount?: number;
+  vat_amount?: number;
+  total_amount?: number;
+}
+
 export interface OxygenContactRequest {
   code?: string | null;
   type: 1 | 2; // 1 = private, 2 = company

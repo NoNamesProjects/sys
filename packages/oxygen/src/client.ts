@@ -2,6 +2,8 @@ import { OxygenError, TransientError, ConfigError, scrubForPersistence, type Log
 import type {
   OxygenContact,
   OxygenContactRequest,
+  OxygenCreditNoteRequest,
+  OxygenCreditNoteResponse,
   OxygenInvoiceRequest,
   OxygenInvoiceResponse,
   OxygenListResponse,
@@ -146,6 +148,41 @@ export class OxygenClient {
     if (res.status === 422 || res.status === 401 || res.status === 404) throw await this.mapHttpError(res);
     // 5xx after the request reached the server — the document may have been created. Uncertain.
     throw new OxygenError(`Oxygen create-invoice outcome uncertain (HTTP ${res.status})`, {
+      code: CREATE_UNCERTAIN,
+      httpStatus: res.status,
+      retryable: false,
+      category: 'upstream',
+      context: { reason: `http-${res.status}` },
+    });
+  }
+
+  /**
+   * Issue a credit note (return). SAME no-retry / UNCERTAIN discipline as createInvoice (ADR-007):
+   * a credit note is an irreversible legal write, so a network failure, timeout, or 5xx leaves the
+   * outcome UNCERTAIN (the document may have been issued) — we throw CREATE_UNCERTAIN and NEVER
+   * auto-retry. Only a clean 401/404/422 is a definite non-issue.
+   */
+  async issueCreditNote(payload: OxygenCreditNoteRequest): Promise<OxygenCreditNoteResponse> {
+    let res: Response;
+    try {
+      res = await this.rawFetch('/credit-notes', {
+        method: 'POST',
+        headers: this.headers({ 'content-type': 'application/json' }),
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      throw new OxygenError('Oxygen create-credit-note outcome uncertain (no response)', {
+        code: CREATE_UNCERTAIN,
+        httpStatus: 504,
+        retryable: false,
+        category: 'upstream',
+        context: { reason: isAbortError(err) ? 'timeout' : 'network' },
+      });
+    }
+    if (res.ok) return (await res.json()) as OxygenCreditNoteResponse;
+    if (res.status === 422 || res.status === 401 || res.status === 404) throw await this.mapHttpError(res);
+    // 5xx after the request reached the server — the credit note may have been created. Uncertain.
+    throw new OxygenError(`Oxygen create-credit-note outcome uncertain (HTTP ${res.status})`, {
       code: CREATE_UNCERTAIN,
       httpStatus: res.status,
       retryable: false,

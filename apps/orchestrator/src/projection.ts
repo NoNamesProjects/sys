@@ -1,4 +1,4 @@
-import { STATUS_CHIPS, PIPELINE_LABELS, computeOrderTotals, type Order, type OrderRecord, type OrderStatus, type SubStepState } from '@rigo/core';
+import { STATUS_CHIPS, PIPELINE_LABELS, DELIVERY_LABELS, computeOrderTotals, type DeliveryState, type Order, type OrderRecord, type OrderStatus, type SubStepState } from '@rigo/core';
 
 /**
  * PII-masked order projection for the dashboard (ADR-006/010). The idempotency store never held
@@ -12,6 +12,16 @@ export interface PipelineStep {
   state: 'done' | 'failed' | 'active' | 'pending';
 }
 
+/** Tiny BOX NOW delivery hint for the masked list — state + Greek label only, NO PII. */
+export interface DeliveryHint {
+  state: DeliveryState;
+  label: string;
+}
+/** Delivery detail for the dossier — adds when it was last updated. */
+export interface DeliveryDetail extends DeliveryHint {
+  updatedAt: string;
+}
+
 export interface OrderProjection {
   orderNumber: string;
   status: OrderStatus;
@@ -23,6 +33,7 @@ export interface OrderProjection {
   mark: string | null;
   qrUrl: string | null;
   iviewUrl: string | null;
+  delivery: DeliveryHint | null; // null until a BOX NOW delivery webhook/dev-simulate sets it
   createdAt: string;
   updatedAt: string;
   review?: { reason: string; calm: string; step: string; action: RecoveryAction };
@@ -33,6 +44,15 @@ function stepState(s: SubStepState): PipelineStep['state'] {
   if (s === 'FAILED' || s === 'UNCERTAIN') return 'failed';
   if (s === 'IN_FLIGHT') return 'active';
   return 'pending';
+}
+
+/** The 4 visible pipeline steps (Ετικέτα→Απόδειξη→Email→Έτοιμο). Shared by the masked list
+ *  projection and the public no-PII tracking projection so they never drift. */
+function buildPipeline(record: OrderRecord): PipelineStep[] {
+  const states = [stepState(record.subSteps.boxnow), stepState(record.subSteps.oxygen), stepState(record.subSteps.email)];
+  // 4th "Έτοιμο" step is done only when the whole order is DONE.
+  const readyState: PipelineStep['state'] = record.status === 'DONE' ? 'done' : 'pending';
+  return [...states, readyState].map((state, i) => ({ label: PIPELINE_LABELS[i]!, state }));
 }
 
 function reviewFor(record: OrderRecord): OrderProjection['review'] | undefined {
@@ -84,12 +104,12 @@ export function toProjection(record: OrderRecord): OrderProjection {
   const chip = STATUS_CHIPS[record.status];
   const bx = record.results.boxnow ?? {};
   const ox = record.results.oxygen ?? {};
-  const states = [stepState(record.subSteps.boxnow), stepState(record.subSteps.oxygen), stepState(record.subSteps.email)];
-  // 4th "Έτοιμο" step is done only when the whole order is DONE.
-  const readyState: PipelineStep['state'] = record.status === 'DONE' ? 'done' : 'pending';
-  const pipeline: PipelineStep[] = [...states, readyState].map((state, i) => ({ label: PIPELINE_LABELS[i]!, state }));
+  const pipeline = buildPipeline(record);
 
   const review = reviewFor(record);
+  const delivery: DeliveryHint | null = record.delivery
+    ? { state: record.delivery.state, label: DELIVERY_LABELS[record.delivery.state] }
+    : null;
   return {
     orderNumber: record.orderNumber,
     status: record.status,
@@ -101,9 +121,45 @@ export function toProjection(record: OrderRecord): OrderProjection {
     mark: (ox.mark as string) ?? null,
     qrUrl: (ox.qrUrl as string) ?? null,
     iviewUrl: (ox.iviewUrl as string) ?? null,
+    delivery,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     ...(review ? { review } : {}),
+  };
+}
+
+/**
+ * PUBLIC customer tracking projection (Phase D) — the no-PII shape served by GET /track/:n. It
+ * carries ONLY safe, customer-facing facts: the order number the customer already has, the derived
+ * status + Greek label, the 4 pipeline steps, the customer's own BOX NOW tracking link, the parcel
+ * delivery hint (state + label, NO timestamp detail) and when it last changed. It deliberately omits
+ * EVERY PII/operational field (name/email/phone/address, ΜΑΡΚ, voucher, line items, totals, etc.) —
+ * the same pipeline derivation as toProjection is reused so the two never drift.
+ */
+export interface TrackResponse {
+  orderNumber: string;
+  status: OrderStatus; // raw status (drives the accent colour client-side)
+  statusLabel: string; // Greek
+  steps: PipelineStep[]; // the 4 pipeline steps
+  trackingUrl: string | null; // the customer's own BOX NOW parcel link — OK to expose
+  delivery: DeliveryHint | null; // state + Greek label only (no updatedAt detail)
+  updatedAt: string;
+}
+
+export function toTrackProjection(record: OrderRecord): TrackResponse {
+  const chip = STATUS_CHIPS[record.status];
+  const bx = record.results.boxnow ?? {};
+  const delivery: DeliveryHint | null = record.delivery
+    ? { state: record.delivery.state, label: DELIVERY_LABELS[record.delivery.state] }
+    : null;
+  return {
+    orderNumber: record.orderNumber,
+    status: record.status,
+    statusLabel: chip.label,
+    steps: buildPipeline(record),
+    trackingUrl: (bx.trackingUrl as string) ?? null,
+    delivery,
+    updatedAt: record.updatedAt,
   };
 }
 
@@ -150,8 +206,15 @@ export interface ClientTotals {
   gross: string;
   currency: string;
 }
+/** Phase C credit note in the dossier — the MARK + when it was issued. null until one exists. */
+export interface CreditNoteDetail {
+  mark: string;
+  issuedAt: string;
+}
 export interface OrderDetailProjection extends OrderProjection {
   payloadAvailable: boolean; // false when the order's stored payload was GDPR-purged
+  delivery: DeliveryDetail | null; // dossier carries the updatedAt too; null when never set
+  creditNote: CreditNoteDetail | null; // null until an operator-confirmed credit note is issued
   customer: ClientCustomer | null; // null when payloadAvailable === false
   isInvoice: boolean;
   issueDate: string | null;
@@ -165,10 +228,19 @@ export interface OrderDetailProjection extends OrderProjection {
 
 export function toDetailProjection(record: OrderRecord, order: Order | null): OrderDetailProjection {
   const base = toProjection(record);
+  const delivery: DeliveryDetail | null = record.delivery
+    ? { state: record.delivery.state, label: DELIVERY_LABELS[record.delivery.state], updatedAt: record.delivery.updatedAt }
+    : null;
+  // The credit note lives in the idempotency store (not the PII payload), so it survives a purge.
+  const creditNote: CreditNoteDetail | null = record.creditNote
+    ? { mark: record.creditNote.mark, issuedAt: record.creditNote.issuedAt }
+    : null;
   if (!order) {
     return {
       ...base,
       payloadAvailable: false,
+      delivery,
+      creditNote,
       customer: null,
       isInvoice: false,
       issueDate: null,
@@ -212,6 +284,8 @@ export function toDetailProjection(record: OrderRecord, order: Order | null): Or
   return {
     ...base,
     payloadAvailable: true,
+    delivery,
+    creditNote,
     customer,
     isInvoice: order.isInvoice,
     issueDate: order.issueDate ?? null,

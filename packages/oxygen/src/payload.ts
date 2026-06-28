@@ -6,7 +6,15 @@ import {
   ConfigError,
   type Order,
 } from '@rigo/core';
-import type { OxygenCatalog, OxygenContactRequest, OxygenDocumentType, OxygenInvoiceItem, OxygenInvoiceRequest } from './types.js';
+import type {
+  OxygenCatalog,
+  OxygenContactRequest,
+  OxygenCreditNoteDocumentType,
+  OxygenCreditNoteRequest,
+  OxygenDocumentType,
+  OxygenInvoiceItem,
+  OxygenInvoiceRequest,
+} from './types.js';
 
 /**
  * ADR-001 Oxygen wire serializer: Oxygen's amount fields are JSON numbers. We compute exactly
@@ -127,6 +135,50 @@ export function buildInvoicePayload(order: Order, catalog: OxygenCatalog, opts: 
     is_paid: order.paymentStatus === 'paid',
     // ADR-007: stamp the orderNumber so a NEEDS_REVIEW item is trivially reconcilable in the portal.
     comments: `Rigo orderNumber: ${order.orderNumber}`,
+    ...(opts.contactId ? { contact_id: opts.contactId } : {}),
+    ...(numberingSequenceId ? { numbering_sequence_id: numberingSequenceId } : {}),
+    ...(paymentMethodId ? { payment_method_id: paymentMethodId } : {}),
+    branch_id: branchId,
+  };
+}
+
+/** Credit-note document_type (B2B invoice → pistotiko, B2C receipt → pistlianiki). */
+export function selectCreditNoteDocumentType(order: Order): OxygenCreditNoteDocumentType {
+  return order.isInvoice ? 'pistotiko - Credit note for invoices' : 'pistlianiki - Credit note for receipts';
+}
+
+/** Credit-note myDATA document type (AADE 8.1): 5.1 = correlated credit invoice, 11.4 = retail credit. */
+export function selectCreditNoteMyDataType(order: Order): '5.1' | '11.4' {
+  return order.isInvoice ? '5.1' : '11.4';
+}
+
+/**
+ * Pure mapper: normalized Order + the ORIGINAL issued document → Oxygen POST /credit-notes body
+ * (ADR-001/005/007). Reuses the exact invoice item mapping (decimal-exact net/vat, tax_id
+ * resolution, classifications), correlates the original MARK, and stamps the orderNumber for
+ * reconciliation. Throws the same catalog ConfigError BEFORE any network call. The issue date is
+ * the credit-note date (today), not the original invoice date.
+ */
+export function buildCreditNotePayload(
+  order: Order,
+  original: { invoiceId?: string; mark?: string | null },
+  catalog: OxygenCatalog,
+  opts: BuildPayloadOptions = {},
+): OxygenCreditNoteRequest {
+  const items = buildInvoicePayload(order, catalog, opts).items;
+  const seriesKey = order.series ?? '';
+  const numberingSequenceId = catalog.numberingSequenceIdBySeries[seriesKey] ?? catalog.defaultNumberingSequenceId;
+  const paymentMethodId = catalog.paymentMethodIdByName[order.paymentMethod] ?? catalog.defaultPaymentMethodId;
+  const branchId = catalog.branchIdByCode[String(order.branchCode)] ?? null;
+  const issueDate = athensDateOnly(opts.today ?? new Date());
+  return {
+    document_type: selectCreditNoteDocumentType(order),
+    mydata_document_type: selectCreditNoteMyDataType(order),
+    language: 'GR',
+    issue_date: issueDate,
+    items,
+    ...(original.mark ? { correlated_invoice: original.mark } : {}),
+    comments: `Rigo credit-note for orderNumber: ${order.orderNumber}${original.mark ? ` (MARK ${original.mark})` : ''}`,
     ...(opts.contactId ? { contact_id: opts.contactId } : {}),
     ...(numberingSequenceId ? { numbering_sequence_id: numberingSequenceId } : {}),
     ...(paymentMethodId ? { payment_method_id: paymentMethodId } : {}),

@@ -68,6 +68,27 @@ adapter runs in deterministic **mock** mode and live contract tests auto-skip.
 
 ## Status
 
-All four backend packages are built and tested (99 unit/integration tests). The Oxygen and BOX NOW halves run
-against recorded fixtures today; dropping in stage/sandbox credentials flips them to live and activates the
-`contract.sandbox` tests. See the rollout checklist before issuing any production document.
+All four backend packages are built and tested. The Oxygen and BOX NOW halves run against recorded
+fixtures today; dropping in stage/sandbox credentials flips them to live and activates the
+`contract.sandbox` tests.
+
+On top of that, the full **operational roadmap** is now built in **mock mode** (uncommitted, branch
+`claude/code-project-prompt-koykt6`): bulk actions over the review queue; edit & fix-and-reprocess of a
+stuck order; **BOX NOW delivery tracking** (webhook + a `delivery_state` enum); **failure alerts** (a
+`NotifierPort` with email / Telegram / mock channels); **analytics** (`/stats`); an **audit-log viewer**
+(`/audit`); **returns / credit-notes** (operator-confirmed); live auto-refresh; and a **public, zero-PII
+customer tracker** (`/track`). Plus CI (`.github/workflows/ci.yml`), a Prometheus `GET /metrics`, and
+`scripts/backup.mjs`.
+
+New endpoints:
+
+- `GET /stats` — analytics
+- `GET /audit` — audit-log viewer
+- `POST /orders/bulk-action` — bulk actions over the queue
+- `POST /orders/:n/edit` — edit & fix-and-reprocess a stuck order
+- `POST /orders/:n/credit-note` — operator-confirmed returns / credit-notes
+- `POST /webhook/boxnow` — BOX NOW delivery-state webhook (HMAC-verified)
+- `GET /track/:n` — **public**, zero-PII customer tracker (secret-exempt, rate-limited)
+- `GET /metrics` — Prometheus text exposition (secret-gated, aggregate counts only)
+
+See the rollout checklist before issuing any production document.

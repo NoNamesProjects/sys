@@ -12,7 +12,7 @@ import type { HealthEnv, OrderDetailProjection } from '@/lib/types';
 const health: HealthEnv = {
   env: 'sandbox',
   description: 'preview',
-  mode: { boxnow: 'mock', oxygen: 'mock', email: 'mock' },
+  mode: { boxnow: 'mock', oxygen: 'mock', email: 'mock', alerts: 'mock' },
   credentials: { boxnow: true, oxygen: true, email: true },
 };
 
@@ -40,6 +40,8 @@ const mock: OrderDetailProjection = {
     calm: 'Καμία ενέργεια δεν χάθηκε — η επαναποστολή δεν δημιουργεί νέο παραστατικό.',
     action: 'resend-email',
   },
+  delivery: { state: 'IN_LOCKER', label: 'Στο locker', updatedAt: '2026-06-25T16:40:00.000Z' },
+  creditNote: null,
   payloadAvailable: true,
   isInvoice: false,
   issueDate: '2026-06-24',

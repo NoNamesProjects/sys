@@ -43,6 +43,13 @@ the build status.
 | Per-line `mydata_document_type` (11.1 goods / 11.2 services) + VAT resolver | ✅ already in `@rigo/oxygen` payload mapper |
 | EU deploy artifacts (Dockerfiles, docker-compose, Caddyfile — orchestrator internal, only webhook+dashboard exposed) | ✅ done (`deploy/`, ADR-012; topology verified) |
 | Backups (Litestream for the WAL DBs + restic for pdf-store) + monitoring (Uptime Kuma, NEEDS_REVIEW digest) | ✅ done (`deploy/`: litestream.yml, backup/restore/digest scripts) |
+| Operational queue: bulk actions + edit & fix-and-reprocess of a stuck order | ✅ done (mock) (`server.ts`, dashboard) |
+| BOX NOW delivery tracking: `POST /webhook/boxnow` (HMAC) + `delivery_state` enum/labels | ✅ done (mock) (`delivery.ts`, `server.ts`) |
+| Failure alerts: `NotifierPort` with email / Telegram / mock channels | ✅ done (mock) (`notifiers.ts`) |
+| Analytics `GET /stats` + audit-log viewer `GET /audit` | ✅ done (mock) (`server.ts`, dashboard) |
+| Returns / credit-notes (operator-confirmed) `POST /orders/:n/credit-note` | ✅ done (mock) |
+| Public zero-PII customer tracker `GET /track/:n` (secret-exempt, rate-limited) + live auto-refresh | ✅ done (mock) |
+| CI (`.github/workflows/ci.yml`, Node 24) + Prometheus `GET /metrics` (secret-gated) + `scripts/backup.mjs` (SQLite `VACUUM INTO`) | ✅ done |
 | Pin the `[NEEDS LIVE KEY]` items via the contract tests | ⏳ needs sandbox keys |
 
 ## Phases (mirrors `rollout-checklist.md`)

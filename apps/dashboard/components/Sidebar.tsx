@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { BRAND } from '@/lib/brand';
 
 function Nav({ href, active, count, children, icon }: { href?: string; active?: boolean; count?: number; children: ReactNode; icon: ReactNode }) {
   const cls = `nav${active ? ' on' : ''}`;
@@ -55,6 +56,20 @@ const icons = {
       <path d="M12 4v3M12 17v3M4 12h3M17 12h3" />
     </svg>
   ),
+  stats: (
+    <svg viewBox="0 0 24 24">
+      <path d="M3 21h18" />
+      <rect x="5" y="11" width="3.4" height="9" rx="1" />
+      <rect x="10.3" y="6" width="3.4" height="14" rx="1" />
+      <rect x="15.6" y="14" width="3.4" height="6" rx="1" />
+    </svg>
+  ),
+  audit: (
+    <svg viewBox="0 0 24 24">
+      <path d="M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+      <path d="M14 3v4h4M8 12h8M8 16h5" />
+    </svg>
+  ),
 };
 
 export function Sidebar({
@@ -62,7 +77,7 @@ export function Sidebar({
   reviewCount,
   mode,
 }: {
-  active: 'panel' | 'upload' | 'review' | 'history' | 'settings';
+  active: 'panel' | 'upload' | 'review' | 'history' | 'stats' | 'audit' | 'settings';
   reviewCount: number;
   mode: 'sandbox' | 'production';
 }) {
@@ -70,8 +85,8 @@ export function Sidebar({
   return (
     <aside className="side">
       <div className="brand">
-        <div className="logo">Α</div>
-        <div className="bname">Αποστολή</div>
+        <div className="logo">{BRAND.mark}</div>
+        <div className="bname">{BRAND.name}</div>
       </div>
       <div className={`modepill ${live ? 'lv' : 'sb'}`}>
         <span className="mdot" />
@@ -90,6 +105,13 @@ export function Sidebar({
       <div className="navsec">Αρχείο</div>
       <Nav href="/history" active={active === 'history'} icon={icons.history}>
         Ιστορικό
+      </Nav>
+      <Nav href="/stats" active={active === 'stats'} icon={icons.stats}>
+        Στατιστικά
+      </Nav>
+      <div className="navsec">Σύστημα</div>
+      <Nav href="/audit" active={active === 'audit'} icon={icons.audit}>
+        Καταγραφές
       </Nav>
       <Nav href="/settings" active={active === 'settings'} icon={icons.settings}>
         Ρυθμίσεις

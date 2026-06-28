@@ -1,6 +1,6 @@
-import { buildInvoicePayload, buildContactRequest, type OxygenCatalog } from '@rigo/oxygen';
+import { buildInvoicePayload, buildContactRequest, buildCreditNotePayload, type OxygenCatalog } from '@rigo/oxygen';
 import { computeOrderTotals, type Order } from '@rigo/core';
-import type { EmailAttachments, EmailPort, LabelPort, LabelResult, ReceiptPort, ReceiptResult } from './ports.js';
+import type { AlertEvent, EmailAttachments, EmailPort, LabelPort, LabelResult, NotifierPort, ReceiptPort, ReceiptResult } from './ports.js';
 
 /**
  * Mock adapters for mock-first development (no live credentials). Deterministic results so the
@@ -46,6 +46,11 @@ export class MockReceiptAdapter implements ReceiptPort {
       pdf: fakePdf(`receipt ${order.orderNumber} total ${gross}`),
     };
   }
+  async issueCreditNote(order: Order, original: { invoiceId?: string; mark?: string | null }): Promise<{ mark: string; creditNoteId?: string }> {
+    // Exercise the real pure mapper so a mapping error surfaces in mock mode too (mirrors issue()).
+    buildCreditNotePayload(order, original, this.catalog);
+    return { mark: `CN${voucherFor(order.orderNumber)}`, creditNoteId: `mock-cn-${order.orderNumber}` };
+  }
 }
 
 export class MockEmailAdapter implements EmailPort {
@@ -53,6 +58,14 @@ export class MockEmailAdapter implements EmailPort {
   async send(order: Order, attachments: EmailAttachments): Promise<{ messageId: string }> {
     this.sent.push({ to: order.customer.email, attachments });
     return { messageId: `mock-msg-${order.orderNumber}` };
+  }
+}
+
+/** Records every alert it's asked to send (used when no real notifier is configured + in tests). */
+export class MockNotifier implements NotifierPort {
+  public readonly events: AlertEvent[] = [];
+  async notify(e: AlertEvent): Promise<void> {
+    this.events.push(e);
   }
 }
 

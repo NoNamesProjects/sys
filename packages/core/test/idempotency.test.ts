@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { IdempotencyStore, idempotencyDbPath } from '../src/idempotency.js';
 
 const tmpDbs: string[] = [];
@@ -151,5 +152,67 @@ describe('IdempotencyStore (ADR-002)', () => {
     store.complete('2', 'email', { messageId: 'x' });
     expect(store.listOrders({ status: 'DONE' }).map((o) => o.orderNumber)).toEqual(['2']);
     expect(store.listOrders().length).toBe(2);
+  });
+});
+
+describe('IdempotencyStore — BOX NOW delivery tracking (Phase B)', () => {
+  it('delivery is null until set; setDeliveryState records state + updatedAt; survives reads', () => {
+    const { store } = freshStore('sandbox', () => new Date('2026-06-28T12:00:00Z'));
+    store.ensureOrder('1042', 'h');
+    expect(store.getOrder('1042')!.delivery).toBeNull();
+    const rec = store.setDeliveryState('1042', 'IN_TRANSIT');
+    expect(rec!.delivery).toEqual({ state: 'IN_TRANSIT', updatedAt: '2026-06-28T12:00:00.000Z' });
+    // a fresh read still carries it, and the overall pipeline status is untouched
+    const reread = store.getOrder('1042')!;
+    expect(reread.delivery!.state).toBe('IN_TRANSIT');
+    expect(reread.status).toBe('PENDING');
+  });
+
+  it('setDeliveryState on an unknown order returns undefined (never throws)', () => {
+    const { store } = freshStore();
+    expect(store.setDeliveryState('ghost', 'DELIVERED')).toBeUndefined();
+  });
+
+  it('findByVoucher resolves an order by its exact stored BOX NOW voucher', () => {
+    const { store } = freshStore();
+    store.ensureOrder('1042', 'h');
+    store.begin('1042', 'boxnow');
+    store.complete('1042', 'boxnow', { voucher: '9219745048' });
+    expect(store.findByVoucher('9219745048')!.orderNumber).toBe('1042');
+    expect(store.findByVoucher('0000000000')).toBeUndefined();
+    expect(store.findByVoucher('')).toBeUndefined();
+  });
+
+  it('MIGRATION: a pre-existing DB without the delivery columns is upgraded in place (guarded ALTER)', () => {
+    const dir = join(tmpdir(), `rigo-test-${randomUUID()}`);
+    tmpDbs.push(dir);
+    const dbPath = idempotencyDbPath(dir, 'sandbox');
+    mkdirSync(dir, { recursive: true });
+
+    // Build the OLD schema (no delivery_state / delivery_updated_at columns) and seed a row.
+    const requireNode = createRequire(import.meta.url);
+    const { DatabaseSync } = requireNode('node:sqlite') as typeof import('node:sqlite');
+    const legacy = new DatabaseSync(dbPath);
+    legacy.exec(`
+      CREATE TABLE order_idempotency (
+        env TEXT NOT NULL, order_number TEXT NOT NULL, order_hash TEXT NOT NULL,
+        boxnow_state TEXT NOT NULL DEFAULT 'PENDING', oxygen_state TEXT NOT NULL DEFAULT 'PENDING',
+        email_state TEXT NOT NULL DEFAULT 'PENDING', boxnow_result TEXT, oxygen_result TEXT,
+        email_result TEXT, status TEXT NOT NULL DEFAULT 'PENDING', error_json TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (env, order_number)
+      );`);
+    legacy.prepare(
+      `INSERT INTO order_idempotency (env, order_number, order_hash, status, created_at, updated_at)
+       VALUES ('sandbox', '1042', 'h', 'PENDING', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`,
+    ).run();
+    legacy.close();
+
+    // Opening the store runs the guarded ALTER — no crash, the legacy row reads with delivery:null,
+    // and setDeliveryState now works on the upgraded table.
+    const store = new IdempotencyStore({ dbPath, env: 'sandbox' });
+    expect(store.getOrder('1042')!.delivery).toBeNull();
+    store.setDeliveryState('1042', 'DELIVERED', '2026-06-28T00:00:00.000Z');
+    expect(store.getOrder('1042')!.delivery).toEqual({ state: 'DELIVERED', updatedAt: '2026-06-28T00:00:00.000Z' });
+    store.close();
   });
 });

@@ -23,6 +23,11 @@ export default async function SettingsPage() {
     error = (e as Error).message;
   }
 
+  // Alerts diagnostic — channel + configured boolean from /health/env. NEVER a recipient/token value.
+  const alerts = health?.alerts ?? { channel: 'mock', configured: false };
+  const CHANNEL_LABEL: Record<string, string> = { email: 'Email', telegram: 'Telegram', mock: 'Αδρανείς' };
+  const channelLabel = CHANNEL_LABEL[alerts.channel] ?? alerts.channel;
+
   return (
     <div className="app">
       <Sidebar active="settings" reviewCount={0} mode={health?.env ?? 'sandbox'} />
@@ -85,6 +90,20 @@ export default async function SettingsPage() {
                     </span>
                   </div>
                   <div className="lab" style={{ fontSize: 12 }}>Locker key: {health.shopify?.lockerKeyConfigured ? 'ορισμένο' : '—'}</div>
+                </div>
+                <div className="chip diag">
+                  <div className="diaghead">
+                    <span className="diagname">Ειδοποιήσεις</span>
+                    <span className={`badge ${alerts.configured ? 'done' : 'idle'}`}>
+                      <span className="bd" />
+                      {channelLabel}
+                    </span>
+                  </div>
+                  <div className="diagsub">
+                    {alerts.configured
+                      ? `Κανάλι: ${channelLabel} · ειδοποίηση όταν μια παραγγελία χρειάζεται έλεγχο`
+                      : 'Ξεκλειδώνει με ALERT_EMAIL_TO (+ SMTP) ή TELEGRAM_BOT_TOKEN'}
+                  </div>
                 </div>
               </div>
 

@@ -1,6 +1,6 @@
 import { orderHash, isRigoError, type IdempotencyStore, type Order, type OrderRecord, type OrderStatus, type Logger } from '@rigo/core';
 import { CREATE_UNCERTAIN } from '@rigo/oxygen';
-import type { EmailPort, LabelPort, PdfStore, ReceiptPort } from './ports.js';
+import type { AlertEvent, EmailPort, LabelPort, NotifierPort, PdfStore, ReceiptPort } from './ports.js';
 
 export interface ProcessDeps {
   store: IdempotencyStore;
@@ -8,6 +8,8 @@ export interface ProcessDeps {
   receipt: ReceiptPort;
   email: EmailPort;
   pdfStore: PdfStore;
+  /** Phase B: failure-alert notifier. Optional — fired only on a transition INTO a problem status. */
+  notifier?: NotifierPort;
   logger?: Logger;
 }
 
@@ -45,7 +47,19 @@ export async function processOrder(order: Order, deps: ProcessDeps, opts: Proces
   const on = order.orderNumber;
 
   // Collapse CSV + webhook for the same order; mismatched content → IdempotencyConflictError (409).
-  store.ensureOrder(on, orderHash(order));
+  // Capture the PRIOR overall status so a failure alert fires only on a TRANSITION into a problem
+  // status — reprocessing a still-failing order keeps the same status, so it never re-alerts.
+  const priorStatus = store.ensureOrder(on, orderHash(order)).status;
+
+  const res = await runPipeline(order, deps, opts);
+  await maybeNotify(deps, res, priorStatus);
+  return res;
+}
+
+/** The per-order pipeline (label → receipt → email). The caller has already ensured the order row. */
+async function runPipeline(order: Order, deps: ProcessDeps, opts: ProcessOptions): Promise<ProcessResult> {
+  const { store } = deps;
+  const on = order.orderNumber;
 
   if (opts.dryRun) {
     const preview = { label: deps.label.buildRequest(order), receipt: deps.receipt.buildPayload(order) };
@@ -119,6 +133,46 @@ export async function processOrder(order: Order, deps: ProcessDeps, opts: Proces
   }
 
   return result(order, store.getOrder(on)!);
+}
+
+const PROBLEM_STATUSES = new Set<OrderStatus>(['NEEDS_REVIEW', 'ERROR_EMAIL', 'FAILED']);
+
+/** PII-free pipeline step name for an alert (matches the dossier's review.step labels). */
+function alertStep(status: OrderStatus): string | undefined {
+  if (status === 'FAILED') return 'Ετικέτα';
+  if (status === 'NEEDS_REVIEW') return 'Απόδειξη';
+  if (status === 'ERROR_EMAIL') return 'Email';
+  return undefined;
+}
+
+/** PII-free reason for an alert — the persisted error code only (never a customer-bearing message). */
+function alertReason(record: OrderRecord | undefined): string | undefined {
+  const code = record?.error?.code;
+  return typeof code === 'string' && code ? code : undefined;
+}
+
+/**
+ * Fire a failure alert iff this run TRANSITIONED into a problem status (NEEDS_REVIEW/ERROR_EMAIL/
+ * FAILED) that the order was NOT already in. Dedupe rule: status === priorStatus ⇒ no re-alert, so
+ * reprocessing a still-failing order is silent. The event is PII-free, and a notifier error is
+ * swallowed (logged) — alerting must never break the pipeline.
+ */
+async function maybeNotify(deps: ProcessDeps, res: ProcessResult, priorStatus: OrderStatus): Promise<void> {
+  if (!deps.notifier) return;
+  const status = res.status;
+  if (!PROBLEM_STATUSES.has(status)) return; // DONE / IN_PROGRESS / DRY_RUN_OK → no alert
+  if (status === priorStatus) return; // already in this exact problem status → deduped
+  const event: AlertEvent = {
+    orderNumber: res.orderNumber,
+    status: status as AlertEvent['status'],
+    ...(alertStep(status) ? { step: alertStep(status) } : {}),
+    ...(alertReason(res.record) ? { reason: alertReason(res.record) } : {}),
+  };
+  try {
+    await deps.notifier.notify(event);
+  } catch (err) {
+    deps.logger?.warn({ orderNumber: res.orderNumber, err: errCtx(err) }, 'failure-alert notifier failed');
+  }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { computeOrderTotals, type Order } from '@rigo/core';
 import { BoxNowClient, type CreateDeliveryRequestInput } from '@rigo/boxnow';
-import { OxygenClient, buildInvoicePayload, buildContactRequest, type OxygenCatalog } from '@rigo/oxygen';
+import { OxygenClient, buildInvoicePayload, buildContactRequest, buildCreditNotePayload, type OxygenCatalog } from '@rigo/oxygen';
 import type { EmailAttachments, EmailPort, LabelPort, LabelResult, ReceiptPort, ReceiptResult } from './ports.js';
 
 export interface MerchantOrigin {
@@ -76,6 +76,14 @@ export class OxygenReceiptAdapter implements ReceiptPort {
       transmitted: res.mydata.status === true,
       pdf,
     };
+  }
+  async issueCreditNote(order: Order, original: { invoiceId?: string; mark?: string | null }): Promise<{ mark: string; creditNoteId?: string }> {
+    const contact = await this.client.findOrCreateContact(buildContactRequest(order));
+    const payload = buildCreditNotePayload(order, original, this.catalog, { contactId: contact.id });
+    // Same never-retry-on-uncertain discipline as createInvoice (the client throws CREATE_UNCERTAIN).
+    const res = await this.client.issueCreditNote(payload);
+    const mark = res.mydata?.mark ?? (res.number != null ? String(res.number) : res.id);
+    return { mark, ...(res.id ? { creditNoteId: res.id } : {}) };
   }
 }
 

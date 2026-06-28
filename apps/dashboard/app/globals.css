@@ -1,5 +1,5 @@
-/* Αποστολή design language — ported from docs/design-reference/apostoli-prototype. */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+/* MANIATECH theme — neutral light surfaces + black ink + brand cyan; Inter via next/font, IBM Plex Mono for codes. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 * {
   box-sizing: border-box;
@@ -8,24 +8,30 @@ body {
   margin: 0;
 }
 :root {
-  --bg: #f4f3ef;
-  --surface: #fff;
-  --ink: #1d2026;
-  --mut: #71757d;
-  --mut2: #9a9da0;
-  --line: #e6e3dc;
-  --line2: #efece6;
+  /* MANIATECH brand layer — neutral surfaces + black ink. */
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --ink: #0a0a0a;
+  --mut: #5f6166;
+  --mut2: #8c9096;
+  --line: #e6e6e6;
+  --line2: #f0f0f0;
+  /* Status triad — MEANINGS kept: green = done, terra = needs-review / live. */
   --green: #0e7a6b;
   --green-bg: #e4f0ed;
   --terra: #b5642e;
   --terra-bg: #f6ece2;
   --terra-ink: #a05a2a; /* darker terra for TEXT on light — WCAG AA (≥4.5:1 on paper & terra-bg); fills keep --terra */
-  --indigo: #3a4a8a;
-  --indigo-bg: #e9ebf4;
-  --indigo-rgb: 58, 74, 138;
+  /* "active / in-progress / interaction" — re-tuned from indigo to MANIATECH cyan (readable on white). */
+  --indigo: #0a9bb0;
+  --indigo-bg: #e2f6f8;
+  --indigo-rgb: 10, 155, 176;
+  /* Bright brand cyan — logo-on-dark, CTA highlight, focus glow. */
+  --accent: #5fe2de;
+  --accent-ink: #06403d;
 }
 .app {
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
   min-height: 100vh;
@@ -44,7 +50,7 @@ a {
 
 /* sidebar */
 .side {
-  background: #fbfaf7;
+  background: #fafafa;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -63,7 +69,7 @@ a {
 .logo {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--ink);
   display: flex;
   align-items: center;
@@ -73,9 +79,10 @@ a {
   font-size: 15px;
 }
 .bname {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 16px;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .modepill {
   margin: 0 8px 16px;
@@ -89,7 +96,7 @@ a {
   border: 1px solid var(--line);
 }
 .modepill.sb {
-  background: #f0f1f2;
+  background: #f0f0f0;
   color: var(--mut);
 }
 .modepill.lv {
@@ -164,7 +171,7 @@ a {
   border-bottom: 1px solid var(--line);
 }
 .envbar.sb {
-  background: #eef0f1;
+  background: #f0f0f0;
   color: var(--mut);
 }
 .envbar.lv {
@@ -259,7 +266,7 @@ a {
 .pbar {
   height: 9px;
   border-radius: 6px;
-  background: #e9e6df;
+  background: #ececec;
   overflow: hidden;
   margin: 18px 0 8px;
 }
@@ -322,7 +329,7 @@ a {
   background: var(--terra);
 }
 .cd-idle {
-  background: #c7c3ba;
+  background: #c4c4c4;
 }
 .chip.attn {
   border-color: #e7cfba;
@@ -346,7 +353,7 @@ a {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--mut);
-  background: #faf9f6;
+  background: #fafafa;
   border-bottom: 1px solid var(--line);
 }
 .orow {
@@ -459,13 +466,13 @@ a {
 }
 @keyframes pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(58, 74, 138, 0.35);
+    box-shadow: 0 0 0 0 rgba(var(--indigo-rgb), 0.35);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(58, 74, 138, 0);
+    box-shadow: 0 0 0 6px rgba(var(--indigo-rgb), 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(58, 74, 138, 0);
+    box-shadow: 0 0 0 0 rgba(var(--indigo-rgb), 0);
   }
 }
 
@@ -495,10 +502,10 @@ a {
 }
 .badge.attn {
   background: var(--terra-bg);
-  color: var(--terra);
+  color: var(--terra-ink);
 }
 .badge.idle {
-  background: #f0efeb;
+  background: #f0f0f0;
   color: var(--mut);
 }
 .badge.done .bd {
@@ -511,7 +518,7 @@ a {
   background: var(--terra);
 }
 .badge.idle .bd {
-  background: #bdb9b0;
+  background: #bcbcbc;
 }
 
 /* completion banner */
@@ -594,7 +601,7 @@ a {
   padding: 3px 9px;
   border-radius: 6px;
   background: var(--terra-bg);
-  color: var(--terra);
+  color: var(--terra-ink);
 }
 .ractions {
   display: flex;
@@ -674,7 +681,7 @@ a {
   align-items: center;
   justify-content: center;
   background: var(--bg);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
 }
 .logincard {
   background: #fff;
@@ -687,7 +694,7 @@ a {
   gap: 16px;
 }
 .err {
-  color: var(--terra);
+  color: var(--terra-ink);
   font-size: 13px;
 }
 
@@ -798,7 +805,7 @@ a {
 }
 .dropzone:hover {
   border-color: var(--mut2);
-  background: #fffdf9;
+  background: #fafafa;
 }
 .dropzone:focus-within {
   outline: none;
@@ -974,7 +981,7 @@ a {
 .dryres {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #faf9f6;
+  background: #fafafa;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -1159,7 +1166,7 @@ a {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
   color: var(--mut);
-  background: #faf9f6;
+  background: #fafafa;
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 2px 8px;
@@ -1199,7 +1206,7 @@ a {
   color: var(--green);
 }
 .ugstep.s3 .gd {
-  background: #f0efeb;
+  background: #f0f0f0;
   color: var(--mut);
 }
 .ugstep::before {
@@ -1310,7 +1317,7 @@ a {
   padding: 9px 12px 9px 36px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: #fbfaf7;
+  background: #fafafa;
   color: var(--ink);
 }
 .fsearch input::placeholder {
@@ -1816,7 +1823,7 @@ a {
   gap: 12px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
-  background: #faf9f6;
+  background: #fafafa;
 }
 .cdcard h2 {
   font-size: 11.5px;
@@ -2106,6 +2113,1539 @@ a {
 }
 @media (prefers-reduced-motion: reduce) {
   .lstep.active .lnode {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   BULK ACTIONS + EDIT FORM (Αποστολή) — tokens only, 14px cards / 9px inputs
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── selection: checkbox cell + select-all toolbar ─────────────────────── */
+.ckbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--indigo);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.selcell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+/* leading checkbox column added to the order table when selectable (2-class wins over base) */
+.othead.selhead,
+.orow.selrow {
+  grid-template-columns: 44px 88px minmax(150px, 1fr) 104px 392px 168px;
+}
+/* selected-row tint (indigo) — appended after .orow.flag so selection reads on flagged rows too */
+.orow.on {
+  background: linear-gradient(90deg, var(--indigo-bg), #fff 60%);
+}
+.rcard.on {
+  border-color: var(--indigo);
+  background: var(--indigo-bg);
+}
+
+.wbtools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.wbselall {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.wblink {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--indigo);
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 4px;
+  min-height: 44px;
+}
+.wblink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wblink.mut {
+  color: var(--mut);
+}
+.wblink.mut:hover {
+  color: var(--terra-ink);
+}
+.wbnum {
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  padding: 1px 8px;
+  border-radius: 20px;
+}
+
+/* ── floating bulk action bar ──────────────────────────────────────────── */
+.bulkbar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(740px, calc(100% - 48px));
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(29, 32, 38, 0.17);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: bbrise 0.18s ease;
+}
+@keyframes bbrise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.bbmain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bbcount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.bbcount .mono {
+  font-weight: 700;
+}
+.bbactions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.bbclear {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mut);
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bbclear:hover {
+  background: var(--line2);
+  color: var(--ink);
+}
+.bbresults {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line2);
+}
+/* programmatically focused (focus moves here after a bulk run) — no visible ring on a -1 target */
+.bbresults:focus {
+  outline: none;
+}
+.bbressum {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.bbresdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.bbresdot.ok {
+  background: var(--green);
+}
+.bbresdot.bad {
+  background: var(--terra);
+}
+.bbresx {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--mut);
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bbresx:hover {
+  color: var(--ink);
+  background: var(--line2);
+}
+.bbreslist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 132px;
+  overflow-y: auto;
+  font-size: 12.5px;
+  color: var(--terra-ink);
+}
+.bbrescalm {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bbrescalm svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  fill: none;
+  flex: 0 0 auto;
+}
+
+/* ── edit & fix-and-reprocess form (dossier) ───────────────────────────── */
+.editcard {
+  margin-bottom: 18px;
+}
+.editcard.attn {
+  border-color: #e7cfba;
+}
+.editcard.attn .cdcard {
+  background: var(--terra-bg);
+}
+.editcard.attn .cdcard h2 {
+  color: var(--terra-ink);
+}
+.editform {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.efbanner {
+  display: flex;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--terra-bg);
+  border: 1px solid #e7cfba;
+}
+.efbstep {
+  align-self: flex-start;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--terra-ink);
+  flex: 0 0 auto;
+}
+.efbreason {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--terra-ink);
+  line-height: 1.45;
+}
+.efbcalm {
+  font-size: 12.5px;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+.efbcalm svg {
+  width: 14px;
+  height: 14px;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  fill: none;
+  flex: 0 0 auto;
+}
+.efset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.efset legend {
+  padding: 0 0 11px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+}
+.efgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.effield {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.effield.wide {
+  grid-column: 1 / -1;
+}
+.effield label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.editform .input,
+.editform .fselect {
+  width: 100%;
+  font-family: inherit;
+}
+.editform .input:focus-visible,
+.editform .fselect:focus-visible {
+  outline: none;
+  border-color: var(--indigo);
+  box-shadow: 0 0 0 3px var(--indigo-bg);
+}
+.ckbox:focus-visible,
+.wblink:focus-visible,
+.bbclear:focus-visible,
+.bbresx:focus-visible,
+.eflinedel:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+/* brand solid/ghost buttons keep a clear ring on dark fills too (bulk actions, save/cancel) */
+.btn:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+/* failing / flagged field — terra (the review-pointed field is flagged on open) */
+.effield.err label,
+.effield.flag label {
+  color: var(--terra-ink);
+}
+.effield.err .input,
+.effield.flag .input,
+.input.inerr,
+.fselect.inerr {
+  border-color: var(--terra);
+}
+.effield.err .input:focus-visible,
+.effield.flag .input:focus-visible,
+.input.inerr:focus-visible,
+.fselect.inerr:focus-visible {
+  border-color: var(--terra);
+  box-shadow: 0 0 0 3px var(--terra-bg);
+}
+.eferr {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--terra-ink);
+}
+.efhint {
+  font-size: 12px;
+  color: var(--terra-ink);
+}
+/* line-item validation: per-row Greek captions (text, not colour alone) */
+.eflineerrs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.eflineerrs li {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--terra-ink);
+}
+
+/* line-item editor */
+.eflines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.eflinehead,
+.eflinerow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px 112px 132px 44px;
+  gap: 8px;
+  align-items: center;
+}
+.eflinehead {
+  padding: 0 0 1px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+}
+.eflinedel {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--mut2);
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.eflinedel:hover {
+  border-color: var(--terra);
+  color: var(--terra);
+}
+.eflinedel:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.eflinedel:disabled:hover {
+  border-color: var(--line);
+  color: var(--mut2);
+}
+
+/* reprocess toggle + reassurance + footer */
+.efreprocess {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border-top: 1px solid var(--line2);
+  padding-top: 15px;
+}
+.efcheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.efnote {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.efnote svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  fill: none;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.efgeneral {
+  margin: 0;
+  font-size: 13px;
+  color: var(--terra-ink);
+  background: var(--terra-bg);
+  border: 1px solid #e7cfba;
+  border-radius: 9px;
+  padding: 10px 13px;
+}
+.effoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.efhintmut {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+
+@media (max-width: 880px) {
+  /* keep the leading checkbox column when the order grid collapses on mobile */
+  .orow.selrow {
+    grid-template-columns: 44px 1fr 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .bulkbar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    transform: none;
+  }
+  @keyframes bbrise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .bbactions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .bbactions .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+  .efgrid {
+    grid-template-columns: 1fr;
+  }
+  .eflinehead {
+    display: none;
+  }
+  .eflinerow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .eflinerow > :nth-child(1) {
+    grid-column: 1 / -1;
+  }
+  .eflinerow > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .eflinerow > :nth-child(5) {
+    justify-self: end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulkbar {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PARCEL DELIVERY STATE + ALERTS DIAGNOSTIC (Αποστολή — Phase B)
+   Token-only. State is never colour-only: the Greek word always carries the
+   meaning (the dot is decorative, aria-hidden). Terra TEXT uses --terra-ink
+   for AA. No animation here, so reduced-motion is inherently respected.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* parcel-state badge — calm, sits in the dossier «Παραστατικά» card. Reads as a
+   distinct thing from the pipeline .badge via its own «Αποστολή δέματος» label. */
+.pclbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pcldot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+/* DELIVERED → green (done) */
+.pclbadge.is-delivered {
+  background: var(--green-bg);
+  color: var(--green);
+}
+/* IN_TRANSIT / IN_LOCKER → teal (moving) */
+.pclbadge.is-transit,
+.pclbadge.is-locker {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+}
+/* PENDING_PICKUP → neutral (not yet moving) */
+.pclbadge.is-pickup {
+  background: var(--line2);
+  color: var(--mut);
+}
+/* RETURNED / CANCELLED → terra (attention; --terra-ink text for AA on light) */
+.pclbadge.is-returned,
+.pclbadge.is-cancelled {
+  background: var(--terra-bg);
+  color: var(--terra-ink);
+}
+/* dot echoes the .badge.attn vocab: saturated --terra dot beside the readable --terra-ink text */
+.pclbadge.is-returned .pcldot,
+.pclbadge.is-cancelled .pcldot {
+  background: var(--terra);
+}
+
+/* «Αποστολή δέματος» line inside the documents card — label · badge · stamp */
+.dlvrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line2);
+}
+.dlvlabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.dlvstamp {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--mut2);
+}
+
+/* list: subtle parcel-state hint under the status badge (state + label, no PII) */
+.ostatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.dlvhint {
+  font-size: 11px;
+  color: var(--mut);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* settings — «Ειδοποιήσεις» alerts diagnostic chip (mirrors the integration chips) */
+.chip.diag {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.diaghead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.diaghead .badge {
+  margin-left: auto;
+}
+.diagname {
+  font-weight: 600;
+}
+.diagsub {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PHASE C — STATS (/stats) · AUDIT (/audit) · CREDIT-NOTE confirm (dossier)
+   Token-only. Meaning is never colour-only: every status/bar carries a number
+   or a Greek word. Terra TEXT → --terra-ink (AA). Focus rings, 44px targets,
+   reduced-motion safe.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── stats: KPI chip tweak — long money value gets a smaller .num so it fits ─ */
+.chip.money .num {
+  font-size: 17px;
+}
+.chip.money .lab .mono {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* card header meta (right-aligned note beside an .cdcard h2) */
+.cdmeta {
+  font-size: 12px;
+  color: var(--mut2);
+}
+
+/* ── stats: volume-by-day bar chart (plain CSS bars; height % carries value) ─ */
+.barchart {
+  margin: 0;
+  padding: 0;
+}
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 20px 20px 14px;
+  overflow-x: auto;
+}
+.barcol {
+  flex: 1 1 0;
+  min-width: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.barval {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mut);
+  min-height: 13px;
+  line-height: 1;
+}
+.bartrack {
+  width: 100%;
+  max-width: 30px;
+  height: 116px;
+  background: var(--line2);
+  border-radius: 7px 7px 3px 3px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.barfill {
+  width: 100%;
+  background: var(--indigo);
+  border-radius: 7px 7px 0 0;
+  transform-origin: bottom;
+  animation: bargrow 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes bargrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.barday {
+  font-size: 10px;
+  color: var(--mut2);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* ── stats: by-status breakdown + top failures (shared row vocabulary) ────── */
+.statusbreak,
+.faillist {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.sbrow {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line2);
+}
+.sbrow:last-child {
+  border-bottom: none;
+}
+.sblabel {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.failcode {
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+}
+.sbcount {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+}
+.sbbar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--line2);
+  overflow: hidden;
+}
+.sbfill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  min-width: 3px;
+}
+.sbfill.is-green {
+  background: var(--green);
+}
+.sbfill.is-indigo {
+  background: var(--indigo);
+}
+.sbfill.is-terra {
+  background: var(--terra);
+}
+.sbfill.is-idle {
+  background: #c4c4c4;
+}
+
+/* ── audit: read-only log table (real <table>, styled to match .othead/.orow) ─ */
+.audtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  table-layout: fixed;
+}
+.audtable thead th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+  background: #fafafa;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.audtable th:first-child {
+  width: 168px;
+}
+.audtable th:nth-child(2) {
+  width: 190px;
+}
+.audtable td {
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--line2);
+  vertical-align: top;
+}
+.audtable tbody tr:last-child td {
+  border-bottom: none;
+}
+.audtime {
+  font-size: 12.5px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.auddetail {
+  font-size: 12.5px;
+  color: var(--ink);
+  word-break: break-word;
+}
+.actbadge {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.actbadge.done {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.actbadge.prog {
+  background: var(--indigo-bg);
+  color: var(--indigo);
+}
+.actbadge.attn {
+  background: var(--terra-bg);
+  color: var(--terra-ink);
+}
+.actbadge.idle {
+  background: var(--line2);
+  color: var(--mut);
+}
+
+/* ── dossier: credit-note / return — deliberate 2-step confirm (legally sensitive) ─ */
+.cnbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--line2);
+}
+.cnhead {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+}
+.cnbtn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--terra-ink);
+  background: #fff;
+  border: 1px solid #e7cfba;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.cnbtn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+.cnbtn:hover {
+  background: var(--terra-bg);
+  border-color: var(--terra);
+}
+.cnbtn:focus-visible {
+  outline: 2px solid var(--terra);
+  outline-offset: 2px;
+}
+.cnhint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+.cnconfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: var(--terra-bg);
+  border: 1px solid #e7cfba;
+}
+.cnwarn {
+  margin: 0;
+  display: flex;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--terra-ink);
+  line-height: 1.45;
+}
+.cnwarn svg {
+  width: 17px;
+  height: 17px;
+  stroke: var(--terra);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.cnactions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cnactions .btn {
+  min-height: 44px;
+}
+.cnissued {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: var(--green-bg);
+  border: 1px solid #cfe2db;
+}
+.cnmark {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cncalm {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+.cncalm svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.cnerr {
+  margin: 0;
+  font-size: 13px;
+  color: var(--terra-ink);
+  background: var(--terra-bg);
+  border: 1px solid #e7cfba;
+  border-radius: 9px;
+  padding: 10px 13px;
+}
+
+/* responsive: tighter audit padding on narrow screens (table stays readable) */
+@media (max-width: 880px) {
+  .audtable thead th,
+  .audtable td {
+    padding: 12px 14px;
+  }
+  .audtable th:first-child {
+    width: 116px;
+  }
+  .audtable th:nth-child(2) {
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barfill {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PHASE D — PUBLIC /track (customer tracking, no PII) + LIVE AUTO-REFRESH
+   Token-only. The public page reuses the brand chrome (.brand/.logo/.bname),
+   the .pipe step timeline and the .pclbadge parcel vocabulary so it reads as
+   unmistakably «Αποστολή». Meaning is never colour-only (Greek word + step
+   glyphs always present). Terra TEXT → --terra-ink (AA); the large status word
+   uses the brand accents (≥18.66px bold ⇒ 3:1 large-text AA). Focus rings,
+   44px targets, reduced-motion safe, mobile-clean.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── public layout: centered, paper-grounded (no sidebar, like .loginwrap) ── */
+.trackpage {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: var(--bg);
+  padding: 48px 20px;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  color: var(--ink);
+}
+.trackcard {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(10, 10, 10, 0.05);
+  padding: 30px 30px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ── header (reuses .brand/.logo/.bname; reset the sidebar padding) ───────── */
+.trackhead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trackhead .brand {
+  padding: 0 0 4px;
+}
+.trackeyebrow {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--mut);
+}
+.tracktitle {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tracklede {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+
+/* ── search form (real <form method=get> — works with no JS) ──────────────── */
+.tracksearch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tracklabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.trackfield {
+  display: flex;
+  gap: 8px;
+}
+.trackinput {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px; /* ≥16px avoids the iOS zoom-on-focus jump */
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fafafa;
+  color: var(--ink);
+}
+.trackinput::placeholder {
+  color: var(--mut2);
+}
+.trackinput:focus-visible {
+  outline: none;
+  border-color: var(--indigo);
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--indigo-bg);
+}
+.tracksubmit {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.trackhelp {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+/* ── result region ───────────────────────────────────────────────────────── */
+.trackresult {
+  display: flex;
+  flex-direction: column;
+}
+
+/* idle placeholder (before a lookup) */
+.trackplaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 26px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: #fafafa;
+}
+.trackph-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--indigo-bg);
+  color: var(--indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.trackph-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trackph-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--mut);
+  max-width: 30ch;
+  line-height: 1.5;
+}
+
+/* calm messages: 404 / 429 / error — all neutral (never alarm the customer,
+   and the 404 must not hint whether other orders exist) */
+.trackmsg {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fafafa;
+}
+.trackmsg-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--line2);
+  color: var(--mut);
+}
+/* monochrome line-icon (e.g. the rate-limit clock) — keeps the calm token-only look, no emoji */
+.trackmsg-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trackmsg-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.trackmsg-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.5;
+  overflow-wrap: anywhere; /* a hostile/long order number in the URL must never force horizontal scroll */
+}
+
+/* found order */
+.trackok {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.trackhero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fafafa;
+  border: 1px solid var(--line);
+}
+.trackorder {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  letter-spacing: -0.01em;
+}
+.trackstatus {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px; /* ≥18.66px bold ⇒ large-text AA at 3:1 */
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.trackstatus-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: currentColor;
+}
+.trackstatus.is-done {
+  color: var(--green);
+}
+.trackstatus.is-prog {
+  color: var(--indigo);
+}
+.trackstatus.is-wait {
+  color: var(--terra-ink);
+}
+.trackstatus.is-idle {
+  color: var(--mut);
+}
+
+/* the reused .pipe sits with a little breathing room */
+.trackpipe {
+  padding: 4px 2px 2px;
+}
+
+/* parcel delivery line (reuses .pclbadge / .pcldot vocabulary) */
+.trackdelivery {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.trackdelivery-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+/* «Παρακολούθηση BOX NOW» — the customer's own parcel link (ink CTA ⇒ AA on white) */
+.tracklink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  border: 1px solid var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tracklink svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tracklink-arrow {
+  font-weight: 700;
+}
+.tracklink:hover {
+  background: #000;
+}
+.tracklink:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.trackupdated {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut); /* --mut2 (#8c9096 ≈ 3.2:1) fails AA for normal text; --mut (#5f6166 ≈ 6.2:1) passes */
+}
+
+/* footer note — reassures: official page, no PII */
+.trackfoot {
+  border-top: 1px solid var(--line2);
+  padding-top: 14px;
+}
+.tracknote {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mut); /* AA: this reassurance text must be readable, not faint --mut2 */
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .trackpage {
+    padding: 24px 14px;
+  }
+  .trackcard {
+    padding: 22px 18px 18px;
+    border-radius: 16px;
+  }
+  .trackfield {
+    flex-direction: column;
+  }
+  .tracksubmit {
+    width: 100%;
+    justify-content: center;
+  }
+  .tracktitle {
+    font-size: 21px;
+  }
+}
+
+/* ── login footer pointer to the public tracker (subtle) ─────────────────── */
+.loginfoot {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--mut);
+  text-align: center;
+}
+.loginfoot a {
+  color: var(--accent-ink); /* deep brand teal ⇒ AA link text on white */
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.loginfoot a:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── dossier → discreet «Σελίδα παρακολούθησης πελάτη» pointer ────────────── */
+.trackshare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 16px 14px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.trackshare svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--indigo);
+  stroke-width: 1.7;
+  fill: none;
+  flex: 0 0 auto;
+}
+.trackshare-link {
+  color: var(--accent-ink); /* AA link text on white */
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.trackshare-link:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── LIVE AUTO-REFRESH — Πίνακας header control ───────────────────────────── */
+.pheadactions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.liverefresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.livetoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--mut);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.livetoggle:hover {
+  border-color: var(--mut2);
+  color: var(--ink);
+}
+/* "on" keeps an AA-readable ink label; the teal dot + border carry the active feel */
+.livetoggle.on {
+  border-color: rgba(var(--indigo-rgb), 0.5);
+  background: var(--indigo-bg);
+  color: var(--ink);
+}
+.livelabel {
+  white-space: nowrap;
+}
+.lvdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--mut2);
+}
+/* reuse the existing @keyframes pulse (indigo ripple) for the live dot */
+.livetoggle.on .lvdot.live {
+  background: var(--indigo);
+  animation: pulse 1.8s ease-out infinite;
+}
+.livenow {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--mut);
+  cursor: pointer;
+}
+.livenow:hover {
+  border-color: var(--mut2);
+  color: var(--ink);
+}
+.livenow svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.livetime {
+  font-size: 12px;
+  color: var(--mut); /* visible last-refresh time — AA-readable, not faint --mut2 */
+}
+.livetoggle:focus-visible,
+.livenow:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  /* let the header actions sit under the title without crowding on phones */
+  .pheadactions {
+    justify-content: flex-start;
+  }
+  .livetime {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .livetoggle.on .lvdot.live,
+  /* the reused .pipe active-dot pulse renders on the PUBLIC page — silence it for reduced-motion */
+  .trackpipe .active .dot {
     animation: none;
   }
 }

@@ -100,10 +100,21 @@ export function SummaryChips({ orders }: { orders: OrderProjection[] }) {
   );
 }
 
-export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; linkBase?: string }) {
+/**
+ * Optional multi-select wiring for the table. Kept hook-free so OrderTable stays a *shared*
+ * component (renders on the server when omitted, in the client OrderWorkboard when present).
+ * The master "select all" + indeterminate lives in OrderWorkboard's toolbar, not here.
+ */
+export interface OrderTableSelection {
+  selected: ReadonlySet<string>;
+  onToggle: (orderNumber: string) => void;
+}
+
+export function OrderTable({ orders, linkBase, selection }: { orders: OrderProjection[]; linkBase?: string; selection?: OrderTableSelection }) {
   return (
     <div className="card">
-      <div className="othead">
+      <div className={`othead${selection ? ' selhead' : ''}`}>
+        {selection ? <div aria-hidden="true" /> : null}
         <div>Παραγγελία</div>
         <div>Voucher / MARK</div>
         <div>Ημερομηνία</div>
@@ -112,8 +123,25 @@ export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; li
       </div>
       {orders.map((o, i) => {
         const flag = o.status === 'NEEDS_REVIEW' || o.status === 'FAILED';
+        const sel = selection?.selected.has(o.orderNumber) ?? false;
+        // Masked-list parcel hint — state + Greek label only, never any PII.
+        const dlv = o.delivery;
         return (
-          <div key={o.orderNumber} className={`orow${flag ? ' flag' : ''}${i === orders.length - 1 ? ' last' : ''}`}>
+          <div
+            key={o.orderNumber}
+            className={`orow${selection ? ' selrow' : ''}${flag ? ' flag' : ''}${sel ? ' on' : ''}${i === orders.length - 1 ? ' last' : ''}`}
+          >
+            {selection ? (
+              <label className="selcell">
+                <input
+                  type="checkbox"
+                  className="ckbox"
+                  checked={sel}
+                  onChange={() => selection.onToggle(o.orderNumber)}
+                  aria-label={`Επιλογή παραγγελίας #${o.orderNumber}`}
+                />
+              </label>
+            ) : null}
             <div className="oid mono">
               {linkBase ? <Link href={`${linkBase}/${encodeURIComponent(o.orderNumber)}`}>#{o.orderNumber}</Link> : <>#{o.orderNumber}</>}
             </div>
@@ -123,8 +151,14 @@ export function OrderTable({ orders, linkBase }: { orders: OrderProjection[]; li
             </div>
             <div className="mono" style={{ fontSize: 12.5, color: 'var(--mut)' }}>{formatDate(o.createdAt)}</div>
             <Pipeline steps={o.pipeline} />
-            <div>
+            <div className="ostatus">
               <StatusBadge status={o.status} label={o.statusLabel} />
+              {dlv ? (
+                <span className="dlvhint mono" title={`Αποστολή δέματος: ${dlv.label}`}>
+                  <span className="sr-only">Αποστολή δέματος: </span>
+                  {dlv.label}
+                </span>
+              ) : null}
             </div>
           </div>
         );

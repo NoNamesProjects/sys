@@ -62,6 +62,24 @@ export class OrderRepo {
     this.db.prepare('INSERT INTO audit_log (at, action, detail) VALUES (?, ?, ?)').run(now, action, detail);
   }
 
+  /**
+   * Phase C audit viewer — newest-first page of the append-only log. Detail is PII-free by
+   * construction (we only ever store field names / order numbers); this reader never alters that.
+   */
+  listAudit(limit = 50, offset = 0): Array<{ id: number; at: string; action: string; detail: string | null }> {
+    const lim = Math.min(Math.max(Math.trunc(limit) || 0, 1), 500);
+    const off = Math.max(Math.trunc(offset) || 0, 0);
+    return this.db
+      .prepare('SELECT id, at, action, detail FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?')
+      .all(lim, off) as Array<{ id: number; at: string; action: string; detail: string | null }>;
+  }
+
+  /** Total audit rows (for pagination). */
+  countAudit(): number {
+    const row = this.db.prepare('SELECT COUNT(*) AS c FROM audit_log').get() as { c: number };
+    return Number(row.c);
+  }
+
   savePayload(order: Order, batchId: string | null, now: string): void {
     this.db
       .prepare(
@@ -70,6 +88,21 @@ export class OrderRepo {
          ON CONFLICT(order_number) DO UPDATE SET batch_id = excluded.batch_id`,
       )
       .run(order.orderNumber, batchId, JSON.stringify(order), now);
+  }
+
+  /**
+   * Overwrite the stored payload for an existing order (operator edit / fix-and-reprocess). Unlike
+   * `savePayload` — whose ON CONFLICT only refreshes batch membership — this replaces `payload_json`
+   * while preserving the original `created_at` (the retention anchor) and `batch_id`.
+   */
+  updatePayload(order: Order, now: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO order_payloads (order_number, batch_id, payload_json, created_at)
+         VALUES (?, NULL, ?, ?)
+         ON CONFLICT(order_number) DO UPDATE SET payload_json = excluded.payload_json`,
+      )
+      .run(order.orderNumber, JSON.stringify(order), now);
   }
 
   getPayload(orderNumber: string): Order | null {

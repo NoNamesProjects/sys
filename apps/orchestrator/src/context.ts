@@ -6,7 +6,9 @@ import { OrderRepo } from './repo.js';
 import { ShopifyAdminClient } from './shopify-client.js';
 import { shopifyMapConfigFromEnv, type ShopifyMapConfig } from './shopify.js';
 import { BoxNowLabelAdapter, OxygenReceiptAdapter, SmtpEmailAdapter, type MerchantOrigin, type NodemailerTransport } from './adapters.js';
-import { MockLabelAdapter, MockReceiptAdapter, MockEmailAdapter, MOCK_CATALOG } from './mocks.js';
+import { EmailNotifier, TelegramNotifier } from './notifiers.js';
+import { MockLabelAdapter, MockReceiptAdapter, MockEmailAdapter, MockNotifier, MOCK_CATALOG } from './mocks.js';
+import type { NotifierPort } from './ports.js';
 import type { ProcessDeps } from './process-order.js';
 
 export interface OrchestratorContext {
@@ -14,15 +16,17 @@ export interface OrchestratorContext {
   port: number;
   sharedSecret: string | undefined;
   shopifyWebhookSecret: string | undefined;
+  boxnowWebhookSecret: string | undefined;
   store: IdempotencyStore;
   pdfStore: FilePdfStore;
   repo: OrderRepo;
   shopify: ShopifyAdminClient | undefined;
   shopifyMapConfig: ShopifyMapConfig;
   shopifyNotifyCustomer: boolean;
+  notifier: NotifierPort;
   deps: ProcessDeps;
   logger: Logger;
-  mode: { boxnow: 'live' | 'mock'; oxygen: 'live' | 'mock'; email: 'live' | 'mock' };
+  mode: { boxnow: 'live' | 'mock'; oxygen: 'live' | 'mock'; email: 'live' | 'mock'; alerts: 'email' | 'telegram' | 'mock' };
 }
 
 /** Editable non-secret operational settings (DB override → env default). */
@@ -75,7 +79,7 @@ export async function buildContext(env: NodeJS.ProcessEnv = process.env): Promis
   const store = new IdempotencyStore({ dbPath: idempotencyDbPath(core.dataDir, core.env), env: core.env });
   const pdfStore = new FilePdfStore(core.dataDir, core.env);
   const repo = new OrderRepo(core.dataDir, core.env);
-  const mode = { boxnow: 'mock', oxygen: 'mock', email: 'mock' } as OrchestratorContext['mode'];
+  const mode = { boxnow: 'mock', oxygen: 'mock', email: 'mock', alerts: 'mock' } as OrchestratorContext['mode'];
 
   // Shopify Admin client (fulfillment write-back) — only when a token + shop are configured.
   const shopify =
@@ -111,25 +115,42 @@ export async function buildContext(env: NodeJS.ProcessEnv = process.env): Promis
     receipt = new MockReceiptAdapter(MOCK_CATALOG);
   }
 
-  // Email
+  // Email — keep a handle on the SMTP transport so the failure-alert EmailNotifier can reuse it.
+  const smtpFrom = env.SMTP_FROM ?? 'no-reply@example.gr';
+  let smtpTransport: NodemailerTransport | undefined;
   let email;
   if (env.SMTP_HOST) {
     const nodemailer = (await import('nodemailer')).default;
-    const transport = nodemailer.createTransport({
+    smtpTransport = nodemailer.createTransport({
       host: env.SMTP_HOST,
       port: Number(env.SMTP_PORT ?? '587'),
       secure: env.SMTP_SECURE === 'true',
       auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
     }) as unknown as NodemailerTransport;
-    email = new SmtpEmailAdapter(transport, env.SMTP_FROM ?? 'no-reply@example.gr');
+    email = new SmtpEmailAdapter(smtpTransport, smtpFrom);
     mode.email = 'live';
   } else {
     email = new MockEmailAdapter();
   }
 
-  // Test-mode interlock: production must never run a mock adapter.
+  // Failure alerts (Phase B). Channel priority: Telegram > Email(SMTP) > Mock. Alerts NEVER gate the
+  // pipeline and MAY remain mock in production (excluded from the interlock below).
+  let notifier: NotifierPort;
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    notifier = new TelegramNotifier(env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID);
+    mode.alerts = 'telegram';
+  } else if (env.ALERT_EMAIL_TO && smtpTransport) {
+    notifier = new EmailNotifier(smtpTransport, smtpFrom, env.ALERT_EMAIL_TO);
+    mode.alerts = 'email';
+  } else {
+    notifier = new MockNotifier();
+    mode.alerts = 'mock';
+  }
+
+  // Test-mode interlock: production must never run a mock ISSUING adapter (boxnow/oxygen/email).
+  // Alerts are intentionally excluded — a mock notifier must not block a real production boot.
   if (core.env === 'production') {
-    const mocked = Object.entries(mode).filter(([, v]) => v === 'mock').map(([k]) => k);
+    const mocked = (['boxnow', 'oxygen', 'email'] as const).filter((k) => mode[k] === 'mock');
     if (mocked.length) {
       throw new ConfigError(`refusing to run PRODUCTION with mock adapter(s): ${mocked.join(', ')} — provide live credentials`, 'RIGO_PRODUCTION_MOCK');
     }
@@ -140,13 +161,15 @@ export async function buildContext(env: NodeJS.ProcessEnv = process.env): Promis
     port: Number(env.ORCHESTRATOR_PORT ?? '8080'),
     sharedSecret: env.RIGO_SHARED_SECRET || undefined,
     shopifyWebhookSecret: env.SHOPIFY_WEBHOOK_SECRET || undefined,
+    boxnowWebhookSecret: env.BOXNOW_WEBHOOK_SECRET || undefined,
     store,
     pdfStore,
     repo,
     shopify,
     shopifyMapConfig: shopifyMapConfigFromEnv(env),
     shopifyNotifyCustomer: env.SHOPIFY_NOTIFY_CUSTOMER === 'true',
-    deps: { store, label, receipt, email, pdfStore, logger },
+    notifier,
+    deps: { store, label, receipt, email, pdfStore, notifier, logger },
     logger,
     mode,
   };

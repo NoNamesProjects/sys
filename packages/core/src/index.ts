@@ -5,6 +5,7 @@ export * from './logger.js';
 export * from './vat.js';
 export * from './money.js';
 export * from './status.js';
+export * from './delivery.js';
 export * from './order.js';
 export * from './config.js';
 export * from './idempotency.js';
